@@ -19,29 +19,44 @@
     const car = vehicle(v.vehicleId, vehicles), type = category(v.typeId, types);
     const editable = can('update_status') && v.agency === me().agency;
     const transitions = { Pending: ['Under Review', 'Settled', 'Forwarded'], 'Under Review': ['Pending', 'Settled', 'Forwarded'], Forwarded: ['Under Review', 'Settled'], Settled: ['Under Review'] };
-    const statusOptions = [v.status, ...(transitions[v.status] || [])];
-    EH.modal({ title: 'Citation ' + v.citation, size: 'lg',
-      html: `<div class="row between wrap" style="margin-bottom:18px">${EH.plate(car)}${badge(v.status)}</div>
-        <div class="grid g2"><div><dl class="kv"><dt>Violation</dt><dd>${esc(type.name)}</dd><dt>Date &amp; time</dt><dd>${esc(fmtDT(v.at))}</dd><dt>Location</dt><dd>${esc(v.location)}, ${esc(v.municipality)}</dd><dt>Vehicle</dt><dd>${esc(car.make)} ${esc(car.model)}</dd><dt>Agency</dt><dd>${EH.agencyTag(v.agency)}</dd><dt>Recorded by</dt><dd>${esc(v.officerName || 'Officer record unavailable')}</dd><dt>Penalty information</dt><dd>${esc(type.penalty || 'Refer to the issuing agency')}</dd><dt>Remarks</dt><dd>${esc(v.remarks || 'None')}</dd></dl>
-        ${editable ? `<form id="status-form" class="col sect"><div class="field"><label for="case-status">Case status</label><select class="select" id="case-status" required>${statusOptions.map(status => `<option ${status === v.status ? 'selected' : ''}>${esc(status)}</option>`).join('')}</select></div><div class="field"><label for="case-note">Reason / reference *</label><textarea class="textarea" id="case-note" maxlength="2000" required placeholder="Describe the reason for the change"></textarea></div><p class="field-error" id="status-error" role="alert"></p><button class="btn btn-p" type="submit">${I('check')} Save status</button></form>` : '<p class="hint sect">This record is read-only for your account.</p>'}</div>
-        <div><h4 style="margin-bottom:12px">Status history</h4><div class="tl">${[...(v.history || [])].reverse().map(h => `<div class="tl-i ${h.status === 'Settled' ? 'ok' : 'warn'}"><b>${esc(h.status)}</b><small>${esc(fmtDT(h.at))} &middot; ${esc(h.by || '')}</small><p>${esc(h.note || '')}</p></div>`).join('') || '<p class="muted">No status history is available.</p>'}</div></div></div>`,
-      buttons: [{ label: 'Close' }],
+    const statusOptions = transitions[v.status] || [], actionLabel = v.status === 'Settled' ? 'Reopen case' : 'Update status';
+    let saving = false;
+    const setEditing = (ov, editing) => {
+      const form = $('#status-form', ov), button = $('[data-status-action]', ov);
+      form.hidden = !editing;
+      button.innerHTML = I(editing ? 'check' : 'edit', 'sm') + (editing ? ' Save status' : ' ' + actionLabel);
+      button.disabled = editing && (!$('#case-status', form).value || !$('#case-note', form).value.trim());
+      $('#status-error', form).textContent = '';
+      if (editing) { $('#case-status', form).focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); }
+      else { $('.modal-b', ov).scrollTop = 0; button.focus({ preventScroll: true }); }
+    };
+    EH.modal({ title: 'Citation ' + v.citation, size: 'lg citation-modal',
+      html: `<div class="citation-summary"><div class="citation-vehicle">${EH.plate(car)}<div class="citation-summary-copy"><strong class="citation-title">${esc(type.name)}</strong><p>${esc(car.make)} ${esc(car.model)}${car.type ? ' · ' + esc(car.type) : ''}</p></div></div><div class="citation-current"><span>Current status</span>${badge(v.status)}</div></div>
+        ${editable ? `<form id="status-form" class="citation-editor" hidden><div class="citation-section-head"><h4>Update case status</h4><button class="btn btn-g sm" type="button" id="cancel-status-edit">Cancel editing</button></div><p class="hint" id="status-guidance">${v.status === 'Settled' ? 'A settled case can be reopened as Under Review.' : 'Choose a new status and enter the reason for this change.'}</p><div class="citation-editor-fields"><div class="field"><label for="case-status">New status *</label><select class="select" id="case-status" required aria-describedby="status-guidance"><option value="" selected disabled>Choose a new status</option>${statusOptions.map(status => `<option>${esc(status)}</option>`).join('')}</select></div><div class="field"><label for="case-note">Reason / reference *</label><textarea class="textarea" id="case-note" maxlength="2000" required placeholder="Enter the reason or supporting reference"></textarea></div></div><p class="field-error" id="status-error" role="alert"></p></form>` : ''}
+        <div class="citation-layout"><section class="citation-information" aria-label="Citation information"><h4>Citation information</h4><dl class="kv citation-facts"><dt>Date &amp; time</dt><dd>${esc(fmtDT(v.at))}</dd><dt>Location</dt><dd>${esc(v.location)}<span class="citation-municipality">${esc(v.municipality)}</span></dd><dt>Issuing agency</dt><dd>${EH.agencyTag(v.agency)}</dd><dt>Recorded by</dt><dd>${esc(v.officerName || 'Officer record unavailable')}</dd><dt>Assessment</dt><dd>${esc(type.penalty || 'Refer to the issuing agency')}</dd></dl><div class="citation-notes"><h4>Remarks</h4><p>${esc(v.remarks || 'No additional remarks.')}</p></div></section>
+        <section class="citation-history" aria-label="Status history"><h4>Status history</h4><div class="tl">${[...(v.history || [])].reverse().map(h => `<div class="tl-i ${h.status === 'Settled' ? 'ok' : 'warn'}"><b>${esc(h.status)}</b><small>${esc(fmtDT(h.at))}${h.by ? '<br>By ' + esc(h.by) : ''}</small><p>${esc(h.note || '')}</p></div>`).join('') || '<p class="muted">No status history is available.</p>'}</div>${!editable ? '<p class="hint citation-readonly">Your account has read-only access to this citation.</p>' : ''}</section></div>`,
+      buttons: [{ label: 'Close' }, ...(editable ? [{ label: actionLabel, cls: 'btn-p', icon: 'edit', onClick(close, ov) { const form = $('#status-form', ov); if (form.hidden) setEditing(ov, true); else form.requestSubmit(); return false; } }] : [])],
       onMount(ov, close) {
         const form = $('#status-form', ov);
         if (!form) return;
+        const button = $('.modal-f button:last-child', ov);
+        button.dataset.statusAction = '';
+        const sync = () => { button.disabled = saving || (!form.hidden && (!$('#case-status', form).value || !$('#case-note', form).value.trim())); };
+        form.oninput = sync; form.onchange = sync;
+        $('#cancel-status-edit', form).onclick = () => { if (!saving) { form.reset(); setEditing(ov, false); } };
         form.onsubmit = async event => {
           event.preventDefault();
-          if (!form.reportValidity()) return;
-          const button = $('button[type="submit"]', form), error = $('#status-error', form);
+          if (saving || !form.reportValidity()) return;
+          const error = $('#status-error', form);
           error.textContent = '';
-          if ($('#case-status', form).value === v.status) { error.textContent = 'Choose a different status before saving.'; return; }
-          button.disabled = true;
+          if (!$('#case-note', form).value.trim()) { error.textContent = 'Enter the reason or reference for this change.'; return; }
+          saving = true; button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Saving…';
           try {
             const result = await EH.api('violation_status', { method: 'POST', body: { id: v.id, status: $('#case-status', form).value, note: $('#case-note', form).value.trim() } });
             await EH.reload(); close(); EH.toast(result.notification === 'Sent' ? 'Case updated. Resolution confirmation email sent.' : result.notification === 'Pending' || result.notification === 'Failed' ? 'Case updated. Resolution confirmation email queued.' : 'Case status updated.');
             if (refresh) await refresh();
           } catch (requestError) { errorText(error, requestError); }
-          finally { button.disabled = false; }
+          finally { saving = false; button.removeAttribute('aria-busy'); button.innerHTML = I('check', 'sm') + ' Save status'; sync(); }
         };
       }
     });

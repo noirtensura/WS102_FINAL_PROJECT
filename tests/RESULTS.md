@@ -25,11 +25,13 @@ Browser coverage:
 
 - Real forms submitted through PHP/MariaDB: registration, activation/verification, vehicle linking, categories, settings, profile, citation submission, case settlement, report filtering/CSV, owner case details, and sign-out.
 - Recovery after an expired CSRF token, guest and wrong-role redirects, and escaped user text.
-- All **20 authenticated routes**, including Email confirmations, at **320, 390, and 1440 pixels**, in dark and light themes, without document overflow or JavaScript exceptions. The harness waits for the local stylesheet before checking layout; redirects can cancel resource requests in PHP's single-process development server.
+- All **20 authenticated routes**, including Email confirmations, at **320, 390, and 1440 pixels**, in dark and light themes, without document overflow or JavaScript exceptions. For stable Windows runs, the browser harness serves the actual repository asset files directly; HTML, sessions and API calls still use the real PHP/MariaDB server.
 - Long account identifiers remain contained in mobile table cards. Mobile table content fits its card rather than being clipped by the desktop minimum width.
 - Axe WCAG checks report no violations on the profile screen and shared shell for all three roles. This is automated coverage, not a complete accessibility certification.
 
 The report chart label correction was separately verified on the actual XAMPP personnel reports screen at 320, 390, 640, 768, 1024, and 1440 pixels in both themes. Full category/municipality labels and counts stay visible, bars sit below their labels, and no document overflow occurs. Axe checks on the report screen and browser JavaScript checks also pass. These focused checks did not change case records or send emails.
+
+The citation dialog redesign was verified on actual XAMPP at 1440×900, 1280×720, 1024×600, 800×900, 390×844, and 320×568 in both themes. The vehicle summary starts fully visible, header/footer stay in view, and the body provides the scrolling region. Status editing opens on demand, allows only valid transitions, requires a reason before Save is enabled, and can be cancelled without changing a case. Escape/focus return, keyboard scrolling, Tab containment, reopening at the top, and modal accessibility pass. The isolated full browser suite also submitted and verified an actual status change through the redesigned form. Live-case UI checks submitted no changes or emails.
 
 ## Email and requested local data: PASS
 

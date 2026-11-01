@@ -1367,6 +1367,8 @@ input, select, textarea { font: inherit; color: var(--ink); }
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
   animation: pop 0.3s var(--ease) both;
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   color: var(--ink-2);
@@ -1374,6 +1376,7 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .modal.lg { max-width: 760px; }
 .modal.sm { max-width: 440px; }
 .modal-h {
+  flex-shrink: 0;
   padding: 20px 24px;
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -1381,9 +1384,12 @@ input, select, textarea { font: inherit; color: var(--ink); }
   align-items: center;
   gap: 10px;
 }
-.modal-h h3 { font-size: 19px; color: var(--ink); }
-.modal-b { padding: 22px 24px; overflow-y: auto; }
+.modal-h h3 { min-width: 0; overflow-wrap: anywhere; font-size: 19px; color: var(--ink); }
+.modal-h [data-x] { flex-shrink: 0; }
+.modal-b { padding: 22px 24px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.modal-b:focus-visible { outline-offset: -3px; }
 .modal-f {
+  flex-shrink: 0;
   padding: 16px 24px;
   border-top: 1px solid var(--line);
   display: flex;
@@ -1391,6 +1397,43 @@ input, select, textarea { font: inherit; color: var(--ink); }
   gap: 10px;
   background: rgba(11, 19, 43, 0.55);
   border-radius: 0 0 22px 22px;
+}
+.modal.citation-modal { max-width: 960px; }
+.citation-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+.citation-vehicle { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; min-width: 0; flex: 1; }
+.citation-vehicle .plate { flex-shrink: 0; }
+.citation-summary-copy { flex: 1 1 200px; min-width: 0; }
+.citation-title { display: block; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.citation-summary-copy p { margin-top: 5px; color: var(--muted); font-size: 13px; }
+.citation-current { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+.citation-current > span:first-child { color: var(--muted); font-size: 12px; }
+.citation-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.citation-layout > section { min-width: 0; }
+.citation-layout h4, .citation-editor h4 { font-size: 15px; margin-bottom: 16px; }
+.citation-facts { grid-template-columns: 120px minmax(0, 1fr); gap: 14px 18px; }
+.citation-municipality { display: block; margin-top: 3px; }
+.citation-notes { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-elev); }
+.citation-notes h4 { margin-bottom: 8px; }
+.citation-notes p, .citation-history p { font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.citation-history { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-elev); }
+.citation-history .tl-i small { margin: 4px 0 7px; line-height: 1.6; }
+.citation-readonly { margin-top: 18px; }
+.citation-editor { margin-bottom: 24px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-elev); }
+.citation-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.citation-section-head h4 { margin-bottom: 0; }
+.citation-editor > .hint { margin: 10px 0 16px; }
+.citation-editor-fields { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 18px; }
+.citation-editor .textarea { min-height: 90px; }
+@media (max-width: 820px) {
+  .citation-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+}
+@media (max-width: 640px) {
+  .citation-summary { flex-direction: column; gap: 16px; padding-bottom: 18px; margin-bottom: 18px; }
+  .citation-vehicle { width: 100%; gap: 12px; }
+  .citation-current { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+  .citation-facts { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+  .citation-history, .citation-editor, .citation-notes { padding: 14px; }
+  .citation-editor-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 .toasts {
   position: fixed;

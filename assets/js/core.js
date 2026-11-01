@@ -148,13 +148,13 @@
   let modalId = 0;
   EH.modal = ({ title, html = '', size = '', buttons = [], onMount }) => {
     const previousFocus = document.activeElement, titleId = 'modal-title-' + ++modalId;
-    const ov = EH.el(`<div class="ov"><div class="modal ${size}" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"><div class="modal-h"><h3 id="${titleId}">${esc(title)}</h3><button class="btn btn-g icon" data-x aria-label="Close">${I('x')}</button></div><div class="modal-b">${html}</div>${buttons.length ? '<div class="modal-f"></div>' : ''}</div></div>`);
+    const ov = EH.el(`<div class="ov"><div class="modal ${size}" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"><div class="modal-h"><h3 id="${titleId}">${esc(title)}</h3><button class="btn btn-g icon" data-x aria-label="Close">${I('x')}</button></div><div class="modal-b" tabindex="0" role="region" aria-labelledby="${titleId}">${html}</div>${buttons.length ? '<div class="modal-f"></div>' : ''}</div></div>`);
     let closed = false;
     const close = () => {
       if (closed) return;
       closed = true; ov.remove(); document.removeEventListener('keydown', keydown);
       if (!EH.$('.ov')) document.body.classList.remove('modal-open');
-      if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+      if (previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
     };
     const keydown = e => {
       if (ov !== EH.$$('.ov').at(-1)) return;
@@ -189,7 +189,8 @@
     });
     document.body.appendChild(ov); document.body.classList.add('modal-open');
     if (onMount) onMount(ov, close);
-    EH.$('[data-x]', ov).focus();
+    EH.$('.modal-b', ov).scrollTop = 0;
+    EH.$('[data-x]', ov).focus({ preventScroll: true });
     return { close, el: ov };
   };
   EH.confirm = (title, msg, onOk, label = 'Confirm', cls = 'btn-p') => EH.modal({ title, size: 'sm', html: `<p class="muted">${msg}</p>`, buttons: [{ label: 'Cancel' }, { label, cls, onClick: () => onOk() }] });

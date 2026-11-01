@@ -27,6 +27,16 @@ function check(value, message) { checks++; assert.ok(value, message); }
     contexts.push(context);
     await context.route('https://fonts.googleapis.com/**', route => route.abort());
     await context.route('https://fonts.gstatic.com/**', route => route.abort());
+    // PHP's Windows development server can reset concurrent static requests.
+    // Serve the actual asset files directly; HTML, sessions and APIs still run
+    // through the real PHP/MariaDB test server without mocked account data.
+    const assetRoot = path.resolve(__dirname, '../assets');
+    await context.route(base + 'assets/**', route => {
+      const relative = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/assets\//, '');
+      const target = path.resolve(assetRoot, relative);
+      if (!target.startsWith(assetRoot + path.sep)) return route.abort();
+      return route.fulfill({ path: target });
+    });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => { if (request.url().startsWith(base)) console.error('Local request failed:', request.url(), request.failure()?.errorText); });
@@ -163,9 +173,10 @@ function check(value, message) { checks++; assert.ok(value, message); }
     const citation = await officer.evaluate(() => EH.data.violations.find(v => v.remarks.includes('window.__xss')));
     check(!!citation && citation.agency === 'LTO', 'Citation form did not persist an agency record');
     await officer.locator(`[data-case="${citation.id}"]`).click();
+    await officer.getByRole('button', { name: 'Update status', exact: true }).click();
     await officer.locator('#case-status').selectOption('Settled');
     await officer.locator('#case-note').fill('Browser settlement reference');
-    await officer.locator('#status-form button').click();
+    await officer.getByRole('button', { name: 'Save status', exact: true }).click();
     await officer.locator('.ov').waitFor({ state: 'detached' });
     check(await officer.evaluate(id => EH.data.violations.find(v => v.id === id).status === 'Settled', citation.id), 'Status form did not persist');
     await route(officer, 'reports', '#report-content .stat');
