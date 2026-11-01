@@ -6,6 +6,8 @@
   const submit = $('#register-submit'), status = $('#registration-status'), errorBox = $('#registration-error');
   let ready = false, sending = false;
   const value = id => $(id, form).value.trim();
+  const limits = { 'full-name': 150, email: 190, phone: 32, license: 40, badge: 64, position: 120, plate: 32, mv: 64, 'make-model': 180 };
+  Object.entries(limits).forEach(([id, maximum]) => { const input = $('#' + id, form); if (input) input.maxLength = maximum; });
   let agency = null;
   if (role === 'personnel') {
     agency = $('#agency');

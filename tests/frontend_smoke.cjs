@@ -75,7 +75,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
   }
   async function layouts(page, role, views) {
     for (const theme of ['dark', 'light']) {
-      await page.evaluate(theme => { localStorage.setItem('ehuli.theme', theme); document.documentElement.dataset.theme = theme; }, theme);
+      await page.evaluate(theme => { localStorage.setItem('ehuli.theme', theme); document.documentElement.dataset.theme = theme; document.body.dataset.theme = theme; }, theme);
       for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 1000 });
         for (const [key, ready] of views) {

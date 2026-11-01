@@ -56,8 +56,8 @@
         select('role', 'Account type *', Object.entries(roleLabels), u.role) + select('group', 'Role / permission group *', groups(u.role), u.group) +
         select('status', 'Account status *', ['Pending', 'Active', 'Inactive', 'Suspended'], u.status) + field('password', isNew ? 'Initial password *' : 'New password (optional)', '', `type="password" autocomplete="new-password" minlength="${Number(D().settings?.minPassword) || 10}" maxlength="72" ${isNew ? 'required' : ''}`) +
         `<p class="hint full">${isNew ? 'Use a unique password and share it securely with the account holder.' : 'Leave the password blank to keep the current password.'} Check agency identity before approving a personnel account.</p>`,
-      collect(values) { const payload = { ...values }; if (!isNew) payload.id = u.id; if (!payload.password) delete payload.password; return payload; },
-      onMount(ov) { $('#am-role', ov).onchange = e => { $('#am-group', ov).innerHTML = options(groups(e.target.value), ''); }; }
+      collect(values) { const payload = { ...values }; if (!isNew) { payload.id = u.id; payload.role = u.role; } if (!payload.password) delete payload.password; return payload; },
+      onMount(ov) { $('#am-role', ov).disabled = !isNew; $('#am-role', ov).onchange = e => { $('#am-group', ov).innerHTML = options(groups(e.target.value), ''); }; }
     });
   }
   function vehicleForm(vehicle, done) {
@@ -65,8 +65,8 @@
     const owners = rows('users').filter(u => u.role === 'owner' && u.verification === 'Verified' && u.status === 'Active');
     formModal({ title: vehicle ? 'Edit vehicle' : 'Add vehicle', action: 'vehicle_save', done,
       html: field('plate', 'Plate number', v.plate, 'maxlength="30" style="text-transform:uppercase"') + field('mv', 'MV file number', v.mv, 'maxlength="60"') +
-        field('conduction', 'Conduction sticker', v.conduction, 'maxlength="60" style="text-transform:uppercase"') + field('type', 'Vehicle type *', v.type, 'required maxlength="60" placeholder="Motorcycle, sedan, SUV..."') +
-        field('make', 'Make *', v.make, 'required maxlength="80"') + field('model', 'Model *', v.model, 'required maxlength="100"') + field('color', 'Color', v.color, 'maxlength="60"') +
+        field('conduction', 'Conduction sticker', v.conduction, 'maxlength="40" style="text-transform:uppercase"') + field('type', 'Vehicle type *', v.type, 'required maxlength="50" placeholder="Motorcycle, sedan, SUV..."') +
+        field('make', 'Make *', v.make, 'required maxlength="80"') + field('model', 'Model *', v.model, 'required maxlength="100"') + field('color', 'Color', v.color, 'maxlength="40"') +
         select('reg', 'Registration status *', ['Active', 'Expired', 'Conduction'], v.reg) + field('regExpiry', 'Registration expiry', v.regExpiry, 'type="date"') + field('regOwner', 'Registered owner name', v.regOwner || v.ownerName, 'maxlength="150"') +
         select('ownerId', 'Link to verified owner', [['', 'No owner account linked'], ...owners.map(o => [o.id, `${o.name} (${o.username})`])], v.ownerId || '') + '<p class="hint full">Enter at least one vehicle identifier. Check ownership documents before linking an owner account.</p>',
       collect(values) { if (!values.plate.trim() && !values.mv.trim() && !values.conduction.trim()) throw new Error('Enter a plate number, MV file number, or conduction sticker.'); return { ...values, ...(vehicle ? { id: vehicle.id } : {}), ownerId: values.ownerId ? Number(values.ownerId) : null }; }
@@ -84,8 +84,8 @@
   function categoryForm(category, done) {
     const t = category || { status: 'Active', docs: [] };
     formModal({ title: category ? 'Edit violation category' : 'Add violation category', action: 'type_save', done,
-      html: field('code', 'Reference code *', t.code, 'required maxlength="20" style="text-transform:uppercase"') + select('status', 'Status', ['Active', 'Inactive'], t.status) + field('name', 'Violation name *', t.name, 'required maxlength="190"', true) +
-        field('penalty', 'Penalty / assessment information', t.penalty, 'maxlength="190" placeholder="Approved agency assessment information"', true) + textArea('note', 'Settlement instructions', t.note, 'maxlength="3000"') + textArea('docs', 'Required documents (one per line)', (t.docs || []).join('\n'), 'maxlength="4000"') + '<p class="hint full">Use approved agency reference information. No fees or legal requirements are assumed by the system.</p>',
+      html: field('code', 'Reference code *', t.code, 'required maxlength="20" style="text-transform:uppercase"') + select('status', 'Status', ['Active', 'Inactive'], t.status) + field('name', 'Violation name *', t.name, 'required maxlength="180"', true) +
+        field('penalty', 'Penalty / assessment information', t.penalty, 'maxlength="160" placeholder="Approved agency assessment information"', true) + textArea('note', 'Settlement instructions', t.note, 'maxlength="5000"') + textArea('docs', 'Required documents (one per line)', (t.docs || []).join('\n'), 'maxlength="7680"') + '<p class="hint full">Use approved agency reference information. No fees or legal requirements are assumed by the system.</p>',
       collect(values) { return { ...values, ...(category ? { id: category.id } : {}), docs: values.docs.split(/\r?\n/).map(s => s.trim()).filter(Boolean) }; }
     });
   }
