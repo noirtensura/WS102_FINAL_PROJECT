@@ -1064,13 +1064,16 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .bars .bc span { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
 .hbar {
   display: grid;
-  grid-template-columns: 150px 1fr 34px;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  margin-bottom: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 18px;
 }
+.hbar:last-child { margin-bottom: 0; }
 .hbar .t {
+  grid-column: 1 / -1;
   height: 9px;
   background: rgba(11, 19, 43, 0.75);
   border-radius: 99px;
@@ -1085,8 +1088,8 @@ input, select, textarea { font: inherit; color: var(--ink); }
   animation: fadeIn 0.8s both;
   transform-origin: left;
 }
-.hbar b { text-align: right; color: var(--ink); }
-.hbar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.hbar b { min-width: 2ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hbar span { min-width: 0; white-space: normal; overflow-wrap: anywhere; font-weight: 500; color: var(--ink-2); }
 .donut-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .donut { position: relative; width: 150px; height: 150px; flex: none; }
 .donut svg { transform: rotate(-90deg); }
@@ -2710,7 +2713,7 @@ a, button, .btn, .role-btn, .preset-pill, .m-tab, .sb-link, .kyc-agency-card, in
 
   /* Charts & Native Bottom Sheet Modals */
   .donut-wrap { justify-content: center; }
-  .hbar { grid-template-columns: 105px 1fr 28px; font-size: 12px; }
+  .hbar { font-size: 13px; }
   .bars { gap: 8px; height: 180px; }
   .dd {
     position: fixed;

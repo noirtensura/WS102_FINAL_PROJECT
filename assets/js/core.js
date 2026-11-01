@@ -196,7 +196,7 @@
 
   /* ---------- charts ---------- */
   EH.bars = items => { if (!items.some(i => i.value > 0)) return EH.empty('No activity to display', 'Monthly totals will appear when records are available.'); const max = Math.max(1, ...items.map(i => i.value)); return `<div class="bars">${items.map((i, k) => `<div class="bc"><div class="bar" style="height:${Math.max(3, i.value / max * 100)}%;animation-delay:${k * 70}ms"><em>${i.value}</em></div><span>${esc(i.label)}</span></div>`).join('')}</div>`; };
-  EH.hbars = items => { const max = Math.max(1, ...items.map(i => i.value)); return items.map((i, k) => `<div class="hbar"><span title="${esc(i.label)}">${esc(i.label)}</span><div class="t"><i style="width:${i.value / max * 100}%;animation-delay:${k * 60}ms"></i></div><b>${i.value}</b></div>`).join(''); };
+  EH.hbars = items => { const max = Math.max(1, ...items.map(i => i.value)); return items.map((i, k) => `<div class="hbar"><span>${esc(i.label)}</span><b>${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="width:${i.value / max * 100}%;animation-delay:${k * 60}ms"></i></div></div>`).join(''); };
   EH.donut = (items, centerLabel = 'Total') => {
     const total = items.reduce((a, i) => a + i.value, 0); const divisor = total || 1; const R = 56, C = 2 * Math.PI * R; let off = 0;
     const segs = items.map(i => { const len = i.value / divisor * C; const s = `<circle cx="75" cy="75" r="${R}" fill="none" stroke="${i.color}" stroke-width="20" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" />`; off += len; return s; }).join('');

@@ -29,6 +29,8 @@ Browser coverage:
 - Long account identifiers remain contained in mobile table cards. Mobile table content fits its card rather than being clipped by the desktop minimum width.
 - Axe WCAG checks report no violations on the profile screen and shared shell for all three roles. This is automated coverage, not a complete accessibility certification.
 
+The report chart label correction was separately verified on the actual XAMPP personnel reports screen at 320, 390, 640, 768, 1024, and 1440 pixels in both themes. Full category/municipality labels and counts stay visible, bars sit below their labels, and no document overflow occurs. Axe checks on the report screen and browser JavaScript checks also pass. These focused checks did not change case records or send emails.
+
 ## Email and requested local data: PASS
 
 ```powershell
