@@ -46,7 +46,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
   }
   async function route(page, key, ready) {
     await page.evaluate(key => { location.hash = '#/' + key; }, key);
-    await page.locator(ready).waitFor();
+    await page.locator(ready).first().waitFor();
   }
   async function saveModal(page, label = 'Save') {
     const response = page.waitForResponse(r => r.url().includes('/api/index.php?action=') && r.request().method() === 'POST');
@@ -81,7 +81,12 @@ function check(value, message) { checks++; assert.ok(value, message); }
         for (const [key, ready] of views) {
           await route(page, key, ready);
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+          if (overflow) {
+            console.error(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(el => ({ tag: el.tagName, class: el.className, width: el.getBoundingClientRect().width, right: el.getBoundingClientRect().right }))));
+            await page.screenshot({ path: path.join(artifacts, `${role}-${key}-${width}-overflow.png`), fullPage: true });
+          }
           check(!overflow, `${role}/${key} overflows at ${width}px (${theme})`);
+          if (width <= 640) check(await page.evaluate(() => [...document.querySelectorAll('.tbl')].every(table => table.getBoundingClientRect().width <= table.closest('.tbl-card').clientWidth + 1)), `${role}/${key} mobile table content is clipped`);
           check(!(await page.locator('body').innerText()).includes('Unable to open workspace'), `${role}/${key} failed to render`);
         }
       }
@@ -101,6 +106,11 @@ function check(value, message) { checks++; assert.ok(value, message); }
     await register(owner, 'owner');
     await register(officer, 'personnel');
     await login(admin, 'integration_admin', 'admin');
+    // Keep the long-identifier regression covered in standalone browser runs too.
+    await admin.evaluate(async ({ password, email }) => {
+      await EH.api('user_save', { method: 'POST', body: { name: 'Browser Long Identifier', username: 'browser_long_identifier', email, phone: '', role: 'owner', group: 'owner', status: 'Pending', password } });
+      await EH.reload();
+    }, { password, email: 'c'.repeat(60) + '@' + 'd'.repeat(30) + '.test' });
     const users = await admin.evaluate(() => EH.data.users);
     const ownerId = users.find(u => u.email === 'browser-owner@example.test').id;
     const officerId = users.find(u => u.email === 'browser-personnel@example.test').id;

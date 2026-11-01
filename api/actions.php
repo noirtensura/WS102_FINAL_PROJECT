@@ -410,6 +410,12 @@ function actionPermissionsSave(array $actor, array $input): array
             }
         }
     }
+    $submittedByKey = array_column($submitted, null, 'key');
+    foreach (['lto', 'lto_sup', 'pnp'] as $group) {
+        if ($submittedByKey['create_violation'][$group] && !$submittedByKey['search_vehicle'][$group]) {
+            throw new ApiError(422, 'Recording violations also requires vehicle search permission.');
+        }
+    }
     transaction(static function () use ($actor, $submitted): void {
         foreach ($submitted as $entry) {
             foreach (['lto', 'lto_sup', 'pnp', 'owner'] as $group) {

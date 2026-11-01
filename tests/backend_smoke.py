@@ -86,13 +86,14 @@ class Client:
 
 class Sandbox:
     """Reusable by browser checks. Never imports into the configured app database."""
-    def __init__(self):
+    def __init__(self, fixture_admin=False):
         self.name = 'ehuli_test_' + secrets.token_hex(8)
         self.password = 'TestOnly!9a' + secrets.token_hex(10)
         self.processes = []
         self.temp = tempfile.TemporaryDirectory(prefix='ehuli-integration-')
         self.log = None
         self.created = False
+        self.fixture_admin = fixture_admin
 
     def sql(self, command, *, database=True):
         args = [MYSQL, '--protocol=TCP', '--host=' + str(self.cfg['host']), '--port=' + str(self.cfg['port']),
@@ -150,9 +151,19 @@ class Sandbox:
             check(self.sql('SELECT COUNT(*) FROM users') == '0', 'SQL import seeded accounts')
             check(self.sql('SELECT COUNT(*) FROM vehicles') == '0', 'SQL import seeded vehicles')
             check(self.sql('SELECT COUNT(*) FROM violations') == '0', 'SQL import seeded violations')
-            result = self.cli_admin()
-            check(result.returncode == 0, f'First-administrator CLI failed (exit {result.returncode}): ' + result.stderr + result.stdout)
-            check(self.cli_admin().returncode != 0, 'First-administrator CLI allowed a second bootstrap account')
+            if self.fixture_admin:
+                # Explicit browser diagnostics only. This does not test CLI setup.
+                result = subprocess.run([PHP, '-r', 'echo password_hash(rtrim(stream_get_contents(STDIN), "\\r\\n"), PASSWORD_DEFAULT);'],
+                                        input=self.password, text=True, capture_output=True, check=True)
+                password_hash = result.stdout
+                if not re.fullmatch(r'\$2y\$\d{2}\$[./A-Za-z0-9]{53}', password_hash):
+                    raise RuntimeError('Invalid diagnostic password hash.')
+                self.sql("INSERT INTO users (username,email,password_hash,full_name,group_key,status,verification) VALUES ('integration_admin','admin@example.test','" + password_hash + "','Integration Administrator','admin','Active','Verified')")
+                print('Diagnostic fixture: first-administrator CLI and maintenance are NOT being verified.', flush=True)
+            else:
+                result = self.cli_admin()
+                check(result.returncode == 0, f'First-administrator CLI failed (exit {result.returncode}): ' + result.stderr + result.stdout)
+                check(self.cli_admin().returncode != 0, 'First-administrator CLI allowed a second bootstrap account')
             self.admin.login('integration_admin', self.password)
             return self
         except BaseException:
@@ -308,6 +319,8 @@ def workflows(s):
     escalation = [{**p, 'owner': True if p['key'] == 'manage_users' else p['owner']} for p in matrix]
     admin.call('permissions_save', {'permissions': escalation}, expect=422)
     admin.call('permissions_save', {'permissions': matrix[:-1]}, expect=422)
+    without_lookup = [{**p, 'lto': False if p['key'] == 'search_vehicle' else p['lto']} for p in matrix]
+    admin.call('permissions_save', {'permissions': without_lookup}, expect=422)
     settings = admin.call('bootstrap')['settings']
     admin.call('settings_save', {**settings, 'minPassword': 12, 'maxAttempts': 3})
     check(guest.session()['settings']['minPassword'] == 12, 'Password policy not applied to public registration')
@@ -384,20 +397,24 @@ def workflows(s):
     s.sql('DELETE FROM auth_attempts')
     # Test lifecycle cleanup against expired counters and logs in this sandbox only.
     s.sql("INSERT INTO auth_attempts (purpose,ip_address,identifier_hash,created_at) VALUES ('login','127.0.0.1','old',DATE_SUB(NOW(), INTERVAL 3 DAY)); INSERT INTO audit_logs (action,target_table,description,ip_address,created_at) VALUES ('EXPIRED','test','old','127.0.0.1',DATE_SUB(NOW(), INTERVAL 4000 DAY))")
-    result = subprocess.run([PHP, str(ROOT / 'scripts/maintenance.php')], env=s.env, capture_output=True, text=True, timeout=20)
-    check(result.returncode == 0, 'Maintenance command failed')
-    check(s.sql("SELECT COUNT(*) FROM audit_logs WHERE action='EXPIRED'") == '0', 'Audit retention did not apply')
-    check(s.sql("SELECT COUNT(*) FROM auth_attempts WHERE identifier_hash='old'") == '0', 'Expired throttle counters not removed')
-    print(f'PASS: {CHECKS} API/database assertions (auth, approval, scopes, CRUD, reports, settings, audit, sessions, concurrency, maintenance).')
+    if not s.fixture_admin:
+        result = subprocess.run([PHP, str(ROOT / 'scripts/maintenance.php')], env=s.env, capture_output=True, text=True, timeout=20)
+        check(result.returncode == 0, 'Maintenance command failed')
+        check(s.sql("SELECT COUNT(*) FROM audit_logs WHERE action='EXPIRED'") == '0', 'Audit retention did not apply')
+        check(s.sql("SELECT COUNT(*) FROM auth_attempts WHERE identifier_hash='old'") == '0', 'Expired throttle counters not removed')
+    print(f'PASS: {CHECKS} API/database assertions (auth, approval, scopes, CRUD, reports, settings, audit, sessions, concurrency' + (', maintenance).' if not s.fixture_admin else '). Setup/maintenance CLI checks excluded.'))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser', action='store_true')
+    parser.add_argument('--browser-diagnostic', action='store_true', help='Run only browser checks with a temporary SQL fixture; does not verify setup/maintenance CLIs.')
+    parser.add_argument('--api-diagnostic', action='store_true', help='Run API checks with a temporary SQL fixture; does not verify setup/maintenance CLIs.')
     args = parser.parse_args()
-    with Sandbox() as sandbox:
-        workflows(sandbox)
-        if args.browser:
+    with Sandbox(fixture_admin=args.browser_diagnostic or args.api_diagnostic) as sandbox:
+        if not args.browser_diagnostic:
+            workflows(sandbox)
+        if args.browser or args.browser_diagnostic:
             env = dict(os.environ, EHULI_TEST_URL=sandbox.base, EHULI_TEST_PASSWORD=sandbox.password)
             subprocess.run(['node', str(ROOT / 'tests/frontend_smoke.cjs')], env=env, cwd=ROOT, check=True, timeout=180)
     print('PASS: isolated test database, PHP processes, and temporary session files cleaned up.')

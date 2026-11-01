@@ -1,0 +1,15 @@
+# Installed dependencies and generated caches
+/node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local credentials and runtime output
+/config/local.php
+.env
+.env.*
+!.env.example
+*.log
+*.sql.gz
+.DS_Store
+Thumbs.db

@@ -139,7 +139,21 @@
       const groups = Object.keys(groupLabels), draft = rows('permissions').map(p => ({ ...p }));
       root.innerHTML = pageHead('Roles & Permissions', 'Access settings are enforced by the server for every request.', '<button class="btn btn-g" id="discard-permissions">Discard changes</button><button class="btn btn-p" id="save-permissions">Save changes</button>') + '<p class="service-notice">Administrator access is fixed. Changes apply to personnel and owner permission groups.</p><p class="field-error" id="permission-error" role="alert" hidden></p>' +
         `<div class="card"><div class="tbl-wrap permission-wrap" role="region" aria-label="Role permissions" tabindex="0"><table class="perm"><caption class="sr">Role permission settings</caption><thead><tr><th scope="col">Permission</th>${groups.map(g => `<th scope="col">${esc(groupLabels[g])}</th>`).join('')}</tr></thead><tbody>${draft.map((p, index) => `<tr><th scope="row"><b>${esc(p.label)}</b><div class="hint">${esc(p.desc)}</div></th>${groups.map(g => `<td><label class="switch"><input type="checkbox" data-permission="${index}" data-group="${g}" ${p[g] ? 'checked' : ''} ${g === 'admin' ? 'disabled' : ''} aria-label="${esc(p.label)} for ${esc(groupLabels[g])}"><span></span></label></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
-      $$('[data-permission]', root).forEach(c => c.onchange = () => { draft[+c.dataset.permission][c.dataset.group] = c.checked; });
+      $$('[data-permission]', root).forEach(c => {
+        const permission = draft[+c.dataset.permission], group = c.dataset.group;
+        const supported = group === 'owner' ? permission.key === 'view_own' : ['create_violation', 'search_vehicle', 'update_status', 'view_reports'].includes(permission.key);
+        c.disabled = group === 'admin' || !supported;
+        c.onchange = () => {
+          permission[group] = c.checked;
+          // Recording a citation requires selecting a vehicle through lookup.
+          const relatedKey = permission.key === 'create_violation' && c.checked ? 'search_vehicle' : permission.key === 'search_vehicle' && !c.checked ? 'create_violation' : '';
+          if (relatedKey) {
+            const relatedIndex = draft.findIndex(p => p.key === relatedKey);
+            draft[relatedIndex][group] = c.checked;
+            $(`[data-permission="${relatedIndex}"][data-group="${group}"]`, root).checked = c.checked;
+          }
+        };
+      });
       $('#discard-permissions', root).onclick = ctx.rerender;
       $('#save-permissions', root).onclick = async () => {
         const button = $('#save-permissions', root), error = $('#permission-error', root); button.disabled = true; error.hidden = true;

@@ -3574,6 +3574,8 @@ button:disabled { opacity: 0.6; transform: none; box-shadow: none; }
 .signed-in-user { margin-bottom: 14px; overflow-wrap: anywhere; }
 .signed-in-user b, .signed-in-user small { display: block; }
 .signed-in-user small { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.ucell, .ucell > div { min-width: 0; }
+.ucell > div:last-child { overflow-wrap: anywhere; }
 .account-summary { align-self: start; }
 .registration-success { text-align: center; padding: 28px 12px; max-width: 680px; margin: auto; }
 .registration-success > .ic { color: var(--ok); width: 44px; height: 44px; }
@@ -3613,6 +3615,11 @@ html[data-theme="light"] .hero .btn-g:hover { background: #014F86; color: #FFFFF
 }
 @media (max-width: 640px) {
   .g2, .g3, .g4, .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .tbl { min-width: 0; }
+  .tbl tbody tr:not(.empty-row) td { min-width: 0; overflow-wrap: anywhere; flex-wrap: wrap; }
+  .tbl tbody tr:not(.empty-row) td > * { min-width: 0; max-width: 100%; }
+  .tbl .ucell { flex: 1 1 180px; justify-content: flex-end; }
+  .tbl .act { flex-wrap: wrap; }
   .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .l-hero { padding-top: 60px; }
   .l-panel { padding-top: 10px; }

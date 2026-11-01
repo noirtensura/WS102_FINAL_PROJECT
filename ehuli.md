@@ -2,6 +2,8 @@
 
 eHuli manages traffic violation records for authorized LTO and PNP personnel in Antique, with administrator controls and private access for verified vehicle owners. The responsive frontend uses the PHP API and database for all account and enforcement records.
 
+The full PHP/MariaDB and browser integration suite passes, including first-administrator creation and maintenance. See `tests/RESULTS.md` for the tested workflows and environment.
+
 ## XAMPP setup
 
 Requirements: Apache, PHP 8.2+ with `pdo_mysql`, and MariaDB 10.4+ or MySQL 8. The integration suite has been run on XAMPP PHP 8.2 and MariaDB 10.4. Start **Apache** and **MySQL** in the XAMPP Control Panel.
@@ -69,7 +71,7 @@ Apache `.htaccess` files block configuration, SQL, CLI scripts, tests, and PHP h
 
 ## Database
 
-`database/ehuli.sql` contains 14 InnoDB tables, foreign keys, unique constraints, validation checks, and query indexes:
+`database/ehuli.sql` contains 13 InnoDB tables, foreign keys, unique constraints, validation checks, and query indexes:
 
 - `role_groups`, `permissions`, `role_permissions`: groups and permitted operations.
 - `municipalities`: the 18 supported Antique municipalities.
