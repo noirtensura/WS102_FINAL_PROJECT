@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/mail.php';
 
 function assertIdentifiers(array $identifiers, int $except = 0): void
 {
@@ -477,7 +478,7 @@ function actionViolationStatus(array $actor, array $input): array
     $id = integerField($input, 'id');
     $status = enumField($input, 'status', ['Pending', 'Under Review', 'Settled', 'Forwarded']);
     $note = textField($input, 'note', 5000, true);
-    transaction(static function () use ($actor, $id, $status, $note): void {
+    $emailId = transaction(static function () use ($actor, $id, $status, $note): ?int {
         $violation = row('SELECT * FROM violations WHERE id=? AND agency=? FOR UPDATE', [$id, $actor['agency']]);
         if (!$violation) {
             throw new ApiError(404, 'The citation was not found in your agency records.');
@@ -491,9 +492,18 @@ function actionViolationStatus(array $actor, array $input): array
         }
         query('UPDATE violations SET status=? WHERE id=?', [$status, $id]);
         query('INSERT INTO violation_history (violation_id,status,changed_by,note) VALUES (?,?,?,?)', [$id, $status, $actor['id'], $note]);
+        $historyId = (int) database()->lastInsertId();
+        $emailId = $status === 'Settled' ? queueResolutionEmail($id, $historyId) : null;
         audit((int) $actor['id'], 'UPDATE_STATUS', 'violations', 'Changed ' . $violation['citation'] . ' from ' . $violation['status'] . ' to ' . $status . '.');
+        return $emailId;
     });
-    return ['violation' => violations('v.id=?', [$id])[0], 'message' => 'Case status updated.'];
+    if ($emailId) {
+        // SMTP is outside the case transaction: failure never rolls back a case.
+        try { deliverQueuedEmails(1, $emailId); }
+        catch (Throwable $error) { error_log('[eHuli mail] Email delivery deferred for outbox ID ' . $emailId); }
+    }
+    $notification = $status === 'Settled' ? ($emailId ? row('SELECT status FROM email_outbox WHERE id=?', [$emailId])['status'] : 'Skipped') : null;
+    return ['violation' => violations('v.id=?', [$id])[0], 'message' => 'Case status updated.', 'notification' => $notification];
 }
 
 function actionVehicleSearch(array $actor, array $input): array

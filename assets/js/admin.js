@@ -246,9 +246,42 @@
       };
     }
   };
+  const emails = {
+    title: 'Email confirmations',
+    async render(root, ctx) {
+      root.innerHTML = pageHead('Email confirmations', 'Resolution confirmations for verified linked vehicle owners.', '<button class="btn btn-g" id="refresh-emails">Refresh</button><button class="btn btn-p" id="process-email">Send next queued email</button>') + '<p role="status">Loading email confirmations...</p>';
+      const result = await EH.api('email_outbox');
+      root.innerHTML = pageHead('Email confirmations', 'Resolution confirmations for verified linked vehicle owners.', '<button class="btn btn-g" id="refresh-emails">Refresh</button><button class="btn btn-p" id="process-email">Send next queued email</button>') +
+        `<p class="service-notice">${esc(result.configuration.message)}</p><p class="hint" style="margin-bottom:18px">Sent confirms acceptance by the email service. Check the recipient inbox and spam folder. Queued messages are retried by the email worker.</p><div id="email-table"></div><p class="field-error" id="email-error" role="alert"></p>`;
+      EH.table($('#email-table', root), { rows: result.messages, text: e => `${e.citation} ${e.recipient} ${e.status}`, placeholder: 'Search citation or recipient', empty: 'No email confirmations yet', emptyHint: 'Mark a linked owner’s citation as Settled to queue a confirmation.',
+        filters: [{ label: 'Status', options: ['Pending', 'Sending', 'Sent', 'Failed', 'Cancelled'], match: (e, status) => e.status === status }],
+        columns: [
+          { label: 'Citation', render: e => `<b class="mono">${esc(e.citation)}</b>` },
+          { label: 'Recipient', render: e => esc(e.recipient) },
+          { label: 'Status', render: e => badge(e.status) },
+          { label: 'Attempts', render: e => esc(e.attempts) },
+          { label: 'Created', render: e => esc(EH.fmtDT(e.created)) },
+          { label: 'Sent', render: e => esc(e.sent ? EH.fmtDT(e.sent) : '—') },
+          { label: 'Details', render: e => esc(e.lastError || '—') },
+          { label: 'Actions', render: e => ['Pending', 'Failed'].includes(e.status) ? `<button type="button" class="btn btn-g sm" data-email-retry="${Number(e.id)}">Retry</button>` : '' }
+        ] });
+      $('#refresh-emails', root).onclick = ctx.rerender;
+      $('#process-email', root).disabled = !result.configuration.ready;
+      const process = async (button, action, body = {}) => {
+        const error = $('#email-error', root); error.textContent = ''; button.disabled = true;
+        try {
+          const outcome = await EH.api(action, { method: 'POST', body });
+          await ctx.rerender();
+          EH.toast(outcome.sent ? 'Confirmation email sent.' : outcome.message || (outcome.failed ? 'Email delivery failed. Check the delivery details.' : 'No queued emails are ready to send.'));
+        } catch (err) { error.textContent = err.message; } finally { button.disabled = false; }
+      };
+      $('#process-email', root).onclick = event => process(event.currentTarget, 'email_process');
+      root.onclick = event => { const button = event.target.closest('[data-email-retry]'); if (button) process(button, 'email_retry', { id: Number(button.dataset.emailRetry) }); };
+    }
+  };
   EH.ready('admin', () => EH.mount({ role: 'admin', default: 'dashboard', nav: [
     { section: 'Overview', items: [{ key: 'dashboard', label: 'Dashboard', icon: 'home' }] },
     { section: 'Management', items: [{ key: 'users', label: 'User Accounts', icon: 'users' }, { key: 'roles', label: 'Roles & Permissions', icon: 'key' }, { key: 'owners', label: 'Owners & Vehicles', icon: 'user-check' }] },
-    { section: 'System', items: [{ key: 'audit', label: 'Audit Logs', icon: 'activity' }, { key: 'settings', label: 'System Settings', icon: 'settings' }] }
-  ], views: { dashboard, users, roles, owners, audit, settings } }));
+    { section: 'System', items: [{ key: 'audit', label: 'Audit Logs', icon: 'activity' }, { key: 'emails', label: 'Email confirmations', icon: 'mail' }, { key: 'settings', label: 'System Settings', icon: 'settings' }] }
+  ], views: { dashboard, users, roles, owners, audit, emails, settings } }));
 })();

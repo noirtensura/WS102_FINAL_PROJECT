@@ -140,6 +140,8 @@ class Sandbox:
             self.cfg = json.loads(result.stdout)
             self.env = dict(os.environ, **{'EHULI_DB_' + k.upper(): str(v) for k, v in self.cfg.items()})
             self.env['EHULI_DB_NAME'] = self.name
+            # Tests must never use a developer's real SMTP credentials/provider.
+            self.env.update(EHULI_SMTP_HOST='', EHULI_SMTP_USERNAME='', EHULI_SMTP_PASSWORD='', EHULI_SMTP_FROM_EMAIL='', EHULI_SMTP_SECURITY='tls')
             script = (ROOT / 'database/ehuli.sql').read_text(encoding='utf-8')
             self.schema = re.sub(r'\behuli\b', self.name, script)
             self.sql(self.schema, database=False)

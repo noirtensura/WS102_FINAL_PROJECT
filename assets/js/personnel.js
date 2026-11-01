@@ -37,8 +37,8 @@
           if ($('#case-status', form).value === v.status) { error.textContent = 'Choose a different status before saving.'; return; }
           button.disabled = true;
           try {
-            await EH.api('violation_status', { method: 'POST', body: { id: v.id, status: $('#case-status', form).value, note: $('#case-note', form).value.trim() } });
-            await EH.reload(); close(); EH.toast('Case status updated.');
+            const result = await EH.api('violation_status', { method: 'POST', body: { id: v.id, status: $('#case-status', form).value, note: $('#case-note', form).value.trim() } });
+            await EH.reload(); close(); EH.toast(result.notification === 'Sent' ? 'Case updated. Resolution confirmation email sent.' : result.notification === 'Pending' || result.notification === 'Failed' ? 'Case updated. Resolution confirmation email queued.' : 'Case status updated.');
             if (refresh) await refresh();
           } catch (requestError) { errorText(error, requestError); }
           finally { button.disabled = false; }

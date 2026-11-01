@@ -1,11 +1,16 @@
 # Installed dependencies and generated caches
 /node_modules/
+/vendor/*
+!/vendor/.htaccess
+/storage/*
+!/storage/.htaccess
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
 # Local credentials and runtime output
 /config/local.php
+/config/*.local.php
 .env
 .env.*
 !.env.example

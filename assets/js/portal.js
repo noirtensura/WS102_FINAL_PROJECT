@@ -4,8 +4,8 @@
   EH.root = './';
   const roles = {
     admin: { label: 'Administrator', field: 'Username or official email', icon: 'shield', color: '#2A6F97' },
-    personnel: { label: 'LTO / PNP Personnel', field: 'Badge number or employee ID', icon: 'card-badge', color: '#2A6F97' },
-    owner: { label: 'Vehicle Owner', field: "Driver's license number or email", icon: 'id', color: '#15796E' }
+    personnel: { label: 'LTO / PNP Personnel', field: 'Username, badge number or employee ID', icon: 'card-badge', color: '#2A6F97' },
+    owner: { label: 'Vehicle Owner', field: 'Username, license number or email', icon: 'id', color: '#15796E' }
   };
   const query = new URLSearchParams(location.search);
   let remembered;
@@ -35,7 +35,7 @@
     $('#auth-panel').style.setProperty('--c', selected.color);
     $('#form-badge').textContent = role === 'personnel' ? agency + ' PERSONNEL' : selected.label.toUpperCase();
     $('#username-label').textContent = selected.field;
-    $('#username-input').placeholder = 'Enter your ' + (role === 'personnel' ? 'badge number or employee ID' : role === 'owner' ? 'license number or email' : 'username or email');
+    $('#username-input').placeholder = 'Enter your ' + (role === 'personnel' ? 'username or badge number' : role === 'owner' ? 'username, license number or email' : 'username or email');
     $('#u-ic').innerHTML = I(selected.icon);
     const bar = $('#preset-bar');
     bar.hidden = role !== 'personnel';

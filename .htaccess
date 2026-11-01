@@ -1,5 +1,5 @@
 Options -Indexes
-<FilesMatch "^(ehuli\.md|package(-lock)?\.json)$">
+<FilesMatch "^(ehuli\.md|package(-lock)?\.json|composer\.(json|lock))$">
     Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>

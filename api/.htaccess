@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(lib|actions)\.php$">
+<FilesMatch "^(lib|actions|mail)\.php$">
     Require all denied
 </FilesMatch>

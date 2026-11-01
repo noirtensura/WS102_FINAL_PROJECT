@@ -49,8 +49,8 @@ try {
     if (!is_string($action)) {
         throw new ApiError(400, 'Choose a valid API action.');
     }
-    $getActions = ['session', 'bootstrap', 'vehicle_search', 'report'];
-    $postActions = ['login', 'logout', 'register', 'profile', 'password', 'user_save', 'owner_verify', 'vehicle_save', 'vehicle_link', 'type_save', 'permissions_save', 'settings_save', 'violation_create', 'violation_status'];
+    $getActions = ['session', 'bootstrap', 'vehicle_search', 'report', 'email_outbox'];
+    $postActions = ['login', 'logout', 'register', 'profile', 'password', 'user_save', 'owner_verify', 'vehicle_save', 'vehicle_link', 'type_save', 'permissions_save', 'settings_save', 'violation_create', 'violation_status', 'email_retry', 'email_process'];
     if (!in_array($action, array_merge($getActions, $postActions), true)) {
         throw new ApiError(404, 'The requested API action was not found.');
     }
@@ -124,6 +124,9 @@ try {
         'violation_status' => actionViolationStatus($user, $input),
         'vehicle_search' => actionVehicleSearch($user, $_GET),
         'report' => actionReport($user, $_GET),
+        'email_outbox' => actionEmailOutbox($user),
+        'email_retry' => actionEmailRetry($user, $input),
+        'email_process' => actionEmailProcess($user),
         default => throw new ApiError(404, 'The requested API action was not found.'),
     };
     respond($result, $action === 'violation_create' ? 201 : 200);

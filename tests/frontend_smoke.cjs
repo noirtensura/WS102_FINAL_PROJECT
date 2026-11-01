@@ -29,6 +29,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
     await context.route('https://fonts.gstatic.com/**', route => route.abort());
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
+    page.on('requestfailed', request => { if (request.url().startsWith(base)) console.error('Local request failed:', request.url(), request.failure()?.errorText); });
     page.setDefaultTimeout(12000);
     page.setDefaultNavigationTimeout(20000);
     return page;
@@ -42,6 +43,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
     await page.locator('#submit-btn').click();
     await page.waitForURL('**/' + role + '/index.html**', { waitUntil: 'domcontentloaded' });
     await page.locator('#logout').waitFor();
+    await page.waitForFunction(() => [...document.styleSheets].some(sheet => { try { return sheet.href?.endsWith('/assets/css/ehuli.css') && sheet.cssRules.length > 0; } catch (_) { return false; } }));
     check(await page.evaluate(() => EH.user.role) === role, 'Login routed to the wrong role');
   }
   async function route(page, key, ready) {
@@ -82,6 +84,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
           await route(page, key, ready);
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
           if (overflow) {
+            console.error(await page.evaluate(() => ({ head: document.head.innerHTML, styles: [...document.styleSheets].map(sheet => { try { return { href: sheet.href, rules: sheet.cssRules.length, disabled: sheet.disabled }; } catch (_) { return { href: sheet.href }; } }) })));
             console.error(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(el => ({ tag: el.tagName, class: el.className, width: el.getBoundingClientRect().width, right: el.getBoundingClientRect().right }))));
             await page.screenshot({ path: path.join(artifacts, `${role}-${key}-${width}-overflow.png`), fullPage: true });
           }
@@ -185,7 +188,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
     await owner.goto(base + 'admin/index.html');
     await owner.waitForURL('**/owner/index.html**', { waitUntil: 'domcontentloaded' });
     check(true, 'Wrong-role workspace redirected');
-    await layouts(admin, 'admin', [['dashboard','.hero'], ['users','#add-user'], ['roles','#save-permissions'], ['owners','#add-vehicle'], ['audit','#export-audit'], ['settings','#account-settings'], ['profile','#contact-form']]);
+    await layouts(admin, 'admin', [['dashboard','.hero'], ['users','#add-user'], ['roles','#save-permissions'], ['owners','#add-vehicle'], ['audit','#export-audit'], ['emails','#email-table'], ['settings','#account-settings'], ['profile','#contact-form']]);
     await layouts(officer, 'personnel', [['dashboard','.hero'], ['record','#record-form'], ['search','#search-form'], ['cases','#case-table'], ['mine','#my-table'], ['reports','#report-filters'], ['profile','#contact-form']]);
     await layouts(owner, 'owner', [['overview','.hero'], ['vehicles','[data-history]'], ['violations','#owner-violations'], ['guide','.steps'], ['profile','#contact-form']]);
     // Axe runs against each signed-in shell and the actual rendered forms.

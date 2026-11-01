@@ -38,6 +38,42 @@ Get-Content -Raw .\database\ehuli.sql | & C:\xampp\mysql\bin\mysql.exe --host=12
 
 The schema can be imported again without dropping records or resetting existing settings and permissions. It is an installation script, not a migration for unrelated or older table structures. Back up established databases before changing them.
 
+Install the PHP mail dependency using [Composer](https://getcomposer.org/download/) before enabling SMTP:
+
+```powershell
+composer install --no-dev --prefer-dist
+```
+
+If using the Composer PHAR with XAMPP's optional ZIP extension disabled, use `C:\xampp\php\php.exe -d extension=zip composer.phar install --no-dev --prefer-dist`. Composer locks PHPMailer to the version in `composer.lock`; installed dependencies are excluded from Git. There are no Composer plugins or installation scripts.
+
+## Resolution confirmation emails
+
+When personnel mark a citation **Settled**, the same database transaction queues one confirmation for the vehicle's active, verified linked owner. After committing the case update, the app attempts SMTP delivery. SMTP errors retain the case update and leave the message queued with retry details. Reopening and settling a case again creates a new confirmation event; repeating the same Settled request does not create another event.
+
+For an existing database, import `database/migrations/20261101_email_outbox.sql` once. The complete `database/ehuli.sql` includes the table for fresh installations. Reapplying the additive migration preserves existing records.
+
+Copy `config/mail.local.example.php` to `config/mail.local.php`, then set the sender address, SMTP username, and password. Gmail uses `smtp.gmail.com`, port `587`, STARTTLS (`tls`), and a Gmail app password. Google requires 2-Step Verification for app passwords: [Google app password instructions](https://support.google.com/accounts/answer/185833). Keep the password in the ignored local file or `EHULI_SMTP_PASSWORD`; never commit it or place it in browser code.
+
+Optional environment overrides are `EHULI_SMTP_HOST`, `PORT`, `SECURITY`, `USERNAME`, `PASSWORD`, `FROM_EMAIL`, `FROM_NAME`, `BASE_URL`, `TIMEOUT`, and `CA_FILE`. Set `BASE_URL` to the public application URL when deploying; the default points to local XAMPP. Remote SMTP requires verified TLS. Unencrypted SMTP is restricted to a loopback host for automated tests.
+
+The administrator's **Email confirmations** screen shows Pending, Sending, Sent, Failed, and Cancelled messages. It supports processing the next queued message and retrying pending/failed messages. Sent means the SMTP service accepted the email; inbox placement and spam filtering belong to the receiving provider.
+
+For automatic retries, schedule this command every minute with Windows Task Scheduler, or run it manually:
+
+```powershell
+C:\xampp\php\php.exe scripts\send-emails.php
+```
+
+The worker processes up to 50 due messages, uses a database lock to prevent simultaneous workers sending the same event, recovers interrupted sends, and stops automatic attempts after five failures. It cancels pending messages when the owner, email address, account eligibility, or settled status changes. An interrupted SMTP exchange may still lead to duplicate delivery if the provider accepted the email before the connection failed.
+
+If Windows HTTPS inspection causes a CA trust error, configure a CA file containing the certificates already trusted by Windows. This installation exports those public trust certificates to ignored `storage/windows-ca.pem` and uses it for PHP TLS. Certificate verification stays enabled. Do not disable TLS verification to work around certificate errors.
+
+## Optional local practice records
+
+`scripts/seed-local.php --credentials-stdin` accepts JSON containing `admin`, `personnel`, and `owner` objects with `username`, `email`, and `password`. It creates exactly three active accounts, 15 vehicles, 15 citations, five reference categories, and case histories. Details are fictional and intended for local practice. Existing records are preserved: the command refuses to run unless the account, vehicle, citation, and category tables are empty.
+
+All vehicles link to the owner account; the personnel account uses LTO. Imported historical settlements do not queue outgoing messages. Credentials are supplied through standard input and hashed by PHP. Actual local passwords and SMTP configuration are excluded from source control and are not embedded in the schema.
+
 ## First-use workflow
 
 1. **Personnel:** submit the personnel registration form, choosing LTO or PNP. Registration creates a pending account. An administrator checks identity and agency, then activates it in **User Accounts**. Administrators can also create accounts directly and assign LTO Personnel, LTO Supervisor, or PNP Personnel.
@@ -71,7 +107,7 @@ Apache `.htaccess` files block configuration, SQL, CLI scripts, tests, and PHP h
 
 ## Database
 
-`database/ehuli.sql` contains 13 InnoDB tables, foreign keys, unique constraints, validation checks, and query indexes:
+`database/ehuli.sql` contains 14 InnoDB tables, foreign keys, unique constraints, validation checks, and query indexes:
 
 - `role_groups`, `permissions`, `role_permissions`: groups and permitted operations.
 - `municipalities`: the 18 supported Antique municipalities.
@@ -83,6 +119,7 @@ Apache `.htaccess` files block configuration, SQL, CLI scripts, tests, and PHP h
 - `audit_logs`: account, search, enforcement and administration activity, timestamps and IPs.
 - `system_settings`: account security and retention policy.
 - `auth_attempts`: persistent throttling counters.
+- `email_outbox`: resolution messages, event uniqueness, recipient snapshots, attempts, retry schedules, and delivery status.
 
 SQL reference data consists of five groups, ten permissions, the initial permission matrix, municipalities, and settings. The application deactivates accounts and retains enforcement records instead of offering hard deletion.
 
@@ -92,9 +129,9 @@ Calls use `api/index.php?action=ACTION` and same-origin session cookies. Respons
 
 | Method | Actions |
 | --- | --- |
-| GET | `session`, `bootstrap`, `vehicle_search`, `report` |
+| GET | `session`, `bootstrap`, `vehicle_search`, `report`, administrator-only `email_outbox` |
 | POST | `login`, `logout`, `register`, `profile`, `password` |
-| POST, administrator | `user_save`, `owner_verify`, `vehicle_save`, `vehicle_link`, `type_save`, `permissions_save`, `settings_save` |
+| POST, administrator | `user_save`, `owner_verify`, `vehicle_save`, `vehicle_link`, `type_save`, `permissions_save`, `settings_save`, `email_process`, `email_retry` |
 | POST, permitted personnel | `violation_create`, `violation_status` |
 
 `bootstrap` returns account-scoped records. Errors include 401 for authentication, 403 for permissions, 409 for conflicts, 419 for CSRF, 422 for validation, 429 for throttling, and 503 for unavailable database setup. Internal details are logged rather than exposed.
@@ -109,6 +146,9 @@ Calls use `api/index.php?action=ACTION` and same-origin session cookies. Respons
 - `assets/css/ehuli.css`: responsive light/dark design system.
 - `scripts/create-admin.php`, `create-admin.ps1`: first-administrator setup.
 - `scripts/maintenance.php`: explicit log/counter cleanup.
+- `api/mail.php`, `config/mail.php`: private SMTP configuration, resolution queue, delivery, and retries.
+- `scripts/send-emails.php`: scheduled/manual email worker.
+- `scripts/seed-local.php`: explicit optional creation of the requested local practice dataset.
 
 ## Maintenance
 
@@ -127,16 +167,17 @@ With MariaDB running, from the project directory:
 ```powershell
 python tests\backend_smoke.py
 python tests\backend_smoke.py --browser
+python tests\email_smoke.py
 ```
 
 The suite creates a random `ehuli_test_<random>` database, imports the actual SQL, starts temporary PHP processes, creates test-only accounts through the CLI/API, exercises workflows and denied requests, then drops that exact database and removes processes/session files. It never imports test records into `ehuli`. The connection user needs permission to create/drop temporary databases.
 
 The browser option requires Node.js, Chrome, `playwright`, and `@axe-core/playwright`. Install the test dependencies in a separate directory and set `EHULI_TEST_NODE_MODULES` to its `node_modules` path, or install locally. `EHULI_TEST_CHROME`, `EHULI_TEST_PHP`, and `EHULI_TEST_MYSQL` override executable paths. Screenshots go to the temporary `ehuli-browser-results` directory or `EHULI_TEST_ARTIFACTS`.
 
-Coverage includes administrator setup, hashing, pending registration, approval, vehicle linking, categories, citations/history, reports/CSV, permissions, owner/agency isolation, profile/password updates, session invalidation/timeout, CSRF/Origin checks, invalid input, concurrent throttling, SQL reimport, retention, real browser forms, accessibility, and mobile/desktop layouts.
+Coverage includes administrator setup, hashing, pending registration, approval, vehicle linking, categories, citations/history, reports/CSV, permissions, owner/agency isolation, profile/password updates, session invalidation/timeout, CSRF/Origin checks, invalid input, concurrent throttling, SQL reimport, retention, real browser forms, accessibility, and mobile/desktop layouts. The email suite uses a loopback SMTP server to test actual SMTP acceptance, failures, retry limits/backoff, stale-worker recovery, recipient changes, permissions, transaction atomicity, and concurrent workers. All test processes explicitly override live SMTP settings and never send internet mail. It also verifies the optional three-account/30-record dataset in an isolated database.
 
 ## Limitations
 
-Identity and ownership documents are checked manually outside the application. There is no document upload, OCR, official registry connection, email verification, automated password recovery, notification delivery, or online payment integration. Administrators reset passwords after verifying identity. Permitted personnel update case statuses manually.
+Identity and ownership documents are checked manually outside the application. There is no document upload, OCR, official registry connection, email address verification, automated password recovery, or online payment integration. Email notifications currently cover settled-case confirmations. Administrators reset passwords after verifying identity. Permitted personnel update case statuses manually.
 
 Scoped records are loaded into dashboards and tables; large deployments will need server pagination and query tuning. Audit/history protection uses application permissions and relational constraints rather than an external immutable log. Local XAMPP has been verified; public hosting configuration, organizational approval procedures, and approved category content remain deployment responsibilities.
