@@ -1,0 +1,112 @@
+/* eHuli - same-origin PHP API client. Records stay on the server. */
+(function () {
+  const EH = (window.EH = window.EH || {});
+  const script = document.currentScript;
+  EH.baseURL = new URL('../../', script.src).href;
+  const apiURL = new URL('api/index.php', EH.baseURL);
+  EH.MUNICIPALITIES = ['Anini-y', 'Barbaza', 'Belison', 'Bugasong', 'Caluya', 'Culasi', 'Hamtic', 'Laua-an', 'Libertad', 'Pandan', 'Patnongon', 'San Jose de Buenavista', 'San Remigio', 'Sebaste', 'Sibalom', 'Tibiao', 'Tobias Fornier', 'Valderrama'];
+  EH.GROUP_LABEL = { admin: 'Administrator', lto: 'LTO Personnel', lto_sup: 'LTO Supervisor', pnp: 'PNP Personnel', owner: 'Vehicle Owner' };
+  EH.STATUSES = ['Pending', 'Under Review', 'Settled', 'Forwarded'];
+  EH.data = { users: [], vehicles: [], violations: [], audit: [], types: [], permissions: [], municipalities: [], settings: {}, ownershipRequests: [] };
+  EH.user = null;
+  EH.csrfToken = '';
+  EH.backendAvailable = false;
+  class ApiError extends Error {
+    constructor(message, status = 0, fields = {}) { super(message); this.name = 'ApiError'; this.status = status; this.fields = fields; }
+  }
+  EH.api = async (action, options = {}) => {
+    const method = options.method || 'GET';
+    if (method !== 'GET' && !EH.csrfToken) await EH.loadSession();
+    const url = new URL(apiURL);
+    url.searchParams.set('action', action);
+    Object.entries(options.query || {}).forEach(([key, value]) => { if (value !== undefined && value !== null) url.searchParams.set(key, String(value)); });
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(url, {
+        method, credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+        headers: { Accept: 'application/json', ...(method !== 'GET' ? { 'Content-Type': 'application/json', 'X-CSRF-Token': EH.csrfToken } : {}) },
+        ...(method !== 'GET' ? { body: JSON.stringify(options.body || {}) } : {})
+      });
+      let result;
+      try { result = await response.json(); } catch (_) { throw new ApiError('The server returned an invalid response. Please try again.', response.status); }
+      if (!response.ok || result.error) {
+        if (response.status === 419 && action !== 'session') {
+          const signedIn = !!EH.user;
+          try {
+            await EH.loadSession();
+            if (signedIn && !EH.user) location.replace(new URL('index.html?expired=1', EH.baseURL));
+          } catch (_) {}
+        }
+        const fields = result.error && result.error.fields || {};
+        let message = result.error && result.error.message || 'The request could not be completed.';
+        if (Object.keys(fields).length) {
+          const details = Object.entries(fields).map(([key, text]) => key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()) + ': ' + String(text)).join(' ');
+          message = (message === 'Check the highlighted fields.' ? 'Please check your entries.' : message) + ' ' + details;
+        }
+        if (response.status === 401 && EH.user && !['login', 'session', 'register'].includes(action)) {
+          EH.user = null;
+          location.replace(new URL('index.html?expired=1', EH.baseURL));
+        }
+        throw new ApiError(message, response.status, result.error && result.error.fields || {});
+      }
+      const data = result.data;
+      if (data && data.csrfToken) EH.csrfToken = data.csrfToken;
+      EH.backendAvailable = true;
+      return data;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(error.name === 'AbortError' ? 'The request timed out. Please try again.' : 'Unable to reach the server. Check your connection and try again.');
+    } finally { clearTimeout(timer); }
+  };
+  EH.loadSession = async () => {
+    const session = await EH.api('session');
+    EH.user = session.user || null;
+    if (session.csrfToken) EH.csrfToken = session.csrfToken;
+    return session;
+  };
+  EH.reload = async () => {
+    const result = await EH.api('bootstrap');
+    EH.user = result.user;
+    // Preserve the object identity used by mounted views.
+    Object.assign(EH.data, result);
+    if (Array.isArray(result.municipalities) && result.municipalities.length) EH.MUNICIPALITIES = result.municipalities;
+    return result;
+  };
+  EH.workspaceURL = user => new URL(user.role + '/index.html', EH.baseURL).href;
+  EH.can = key => !!(EH.user && EH.data.permissions.some(p => p.key === key && p[EH.user.group]));
+  EH.ready = async (role, callback) => {
+    document.body.innerHTML = '<main class="boot-state"><p role="status">Loading your workspace...</p></main>';
+    try {
+      await EH.loadSession();
+      if (!EH.user) { location.replace(new URL('index.html?denied=' + role, EH.baseURL)); return; }
+      if (EH.user.role !== role) { location.replace(EH.workspaceURL(EH.user)); return; }
+      await EH.reload();
+      await callback();
+    } catch (error) {
+      if (error.status === 401) { location.replace(new URL('index.html?expired=1', EH.baseURL)); return; }
+      document.body.innerHTML = `<main class="boot-state"><div class="card card-b"><h1>Unable to open workspace</h1><p class="muted">${EH.esc(error.message)}</p><div class="row wrap"><button class="btn btn-p" id="retry-workspace">Try again</button><a class="btn btn-g" href="${new URL('index.html', EH.baseURL).href}">Back to sign in</a></div></div></main>`;
+      document.querySelector('#retry-workspace').onclick = () => location.reload();
+    }
+  };
+  EH.logout = async () => {
+    await EH.api('logout', { method: 'POST' });
+    EH.user = null; EH.csrfToken = '';
+    location.replace(new URL('index.html?out=1', EH.baseURL));
+  };
+  EH.csv = (filename, rows) => {
+    const safeCell = value => {
+      let text = String(value == null ? '' : value);
+      if (typeof value === 'string' && /^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const blob = new Blob(['\uFEFF' + rows.map(row => row.map(safeCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  // Discard the retired local account store, never real server sessions.
+  try {
+    ['ehuli.db.v1', 'ehuli.remembered_role', 'ehuli.remembered_agency'].forEach(key => localStorage.removeItem(key));
+    ['ehuli.session', 'ehuli.vfilter', 'ehuli.prefill'].forEach(key => sessionStorage.removeItem(key));
+  } catch (_) {}
+})();

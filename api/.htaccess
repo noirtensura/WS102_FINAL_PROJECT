@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(lib|actions)\.php$">
+    Require all denied
+</FilesMatch>

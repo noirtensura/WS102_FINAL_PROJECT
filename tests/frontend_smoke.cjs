@@ -1,0 +1,200 @@
+/* Real browser + PHP + MariaDB checks, launched by backend_smoke.py --browser. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+function dependency(name) {
+  try { return require(name); } catch (error) {
+    const extra = process.env.EHULI_TEST_NODE_MODULES || path.join(os.tmpdir(), 'ehuli-ui-check', 'node_modules');
+    return require(path.join(extra, name));
+  }
+}
+const { chromium } = dependency('playwright');
+const base = process.env.EHULI_TEST_URL, password = process.env.EHULI_TEST_PASSWORD;
+if (!base || !password || new URL(base).hostname !== '127.0.0.1') throw new Error('Launch through backend_smoke.py --browser to use an isolated database.');
+const artifacts = process.env.EHULI_TEST_ARTIFACTS || path.join(os.tmpdir(), 'ehuli-browser-results');
+fs.mkdirSync(artifacts, { recursive: true });
+let checks = 0;
+const errors = [];
+function check(value, message) { checks++; assert.ok(value, message); }
+
+(async () => {
+  const executablePath = process.env.EHULI_TEST_CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
+  const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+  const contexts = [];
+  async function page() {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', timezoneId: 'Asia/Manila', acceptDownloads: true });
+    contexts.push(context);
+    await context.route('https://fonts.googleapis.com/**', route => route.abort());
+    await context.route('https://fonts.gstatic.com/**', route => route.abort());
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(12000);
+    page.setDefaultNavigationTimeout(20000);
+    return page;
+  }
+  async function login(page, identifier, role, agency) {
+    await page.goto(base + 'index.html?role=' + role + (agency ? '&agency=' + agency : ''));
+    await page.locator('#username-input').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => !document.querySelector('#username-input').disabled);
+    await page.locator('#username-input').fill(identifier);
+    await page.locator('#password-input').fill(password);
+    await page.locator('#submit-btn').click();
+    await page.waitForURL('**/' + role + '/index.html**', { waitUntil: 'domcontentloaded' });
+    await page.locator('#logout').waitFor();
+    check(await page.evaluate(() => EH.user.role) === role, 'Login routed to the wrong role');
+  }
+  async function route(page, key, ready) {
+    await page.evaluate(key => { location.hash = '#/' + key; }, key);
+    await page.locator(ready).waitFor();
+  }
+  async function saveModal(page, label = 'Save') {
+    const response = page.waitForResponse(r => r.url().includes('/api/index.php?action=') && r.request().method() === 'POST');
+    await page.locator('.modal-f').getByRole('button', { name: label, exact: true }).click();
+    const result = await response;
+    check(result.ok(), 'Modal save failed: ' + await result.text());
+    await page.locator('.ov').waitFor({ state: 'detached' });
+  }
+  async function filled(page, values, prefix = '#am-') {
+    for (const [key, value] of Object.entries(values)) await page.locator(prefix + key).fill(value);
+  }
+  async function register(page, role) {
+    await page.goto(base + role + '/register.html');
+    await page.waitForFunction(() => !document.querySelector('#register-submit').disabled);
+    await filled(page, { 'full-name': role === 'owner' ? 'Browser Owner' : 'Browser Officer', email: 'browser-' + role + '@example.test', phone: '09123456789', 'register-password': password, 'register-confirm': password }, '#');
+    if (role === 'owner') {
+      await filled(page, { license: 'BROWSER-LICENSE', plate: 'BROWSER-001', mv: 'BROWSER-MV', 'make-model': 'Browser Vehicle' }, '#');
+      await page.locator('#vehicle-type').selectOption('Sedan');
+    } else {
+      await filled(page, { badge: 'BROWSER-OFFICER', position: 'Traffic Officer' }, '#');
+      await page.locator('#municipality').selectOption('Sibalom');
+    }
+    await page.locator('#register-submit').click();
+    await page.locator('.registration-success').waitFor();
+    check((await page.locator('.registration-success').innerText()).includes('approve'), 'Registration approval feedback missing');
+  }
+  async function layouts(page, role, views) {
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => { localStorage.setItem('ehuli.theme', theme); document.documentElement.dataset.theme = theme; }, theme);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const [key, ready] of views) {
+          await route(page, key, ready);
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+          check(!overflow, `${role}/${key} overflows at ${width}px (${theme})`);
+          check(!(await page.locator('body').innerText()).includes('Unable to open workspace'), `${role}/${key} failed to render`);
+        }
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: path.join(artifacts, role + '-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(artifacts, role + '-mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
+  try {
+    const guest = await page();
+    await guest.goto(base + 'admin/index.html');
+    await guest.waitForURL('**/index.html?denied=admin', { waitUntil: 'domcontentloaded' });
+    check(true, 'Guest workspace protection');
+    const owner = await page(), officer = await page(), admin = await page();
+    await register(owner, 'owner');
+    await register(officer, 'personnel');
+    await login(admin, 'integration_admin', 'admin');
+    const users = await admin.evaluate(() => EH.data.users);
+    const ownerId = users.find(u => u.email === 'browser-owner@example.test').id;
+    const officerId = users.find(u => u.email === 'browser-personnel@example.test').id;
+    await route(admin, 'owners', '#add-vehicle');
+    await admin.locator(`[data-owner-verify="${ownerId}"]`).click();
+    await saveModal(admin, 'Verify and activate');
+    await route(admin, 'users', '#add-user');
+    await admin.locator('input[placeholder="Search name, username or email"]').fill('browser-personnel');
+    await admin.locator(`[data-user-toggle="${officerId}"]`).click();
+    await saveModal(admin, 'Confirm');
+    await route(admin, 'owners', '#add-vehicle');
+    await admin.locator('#add-vehicle').click();
+    await filled(admin, { plate: 'BROWSER-001', mv: 'BROWSER-MV', type: 'Sedan', make: 'Browser', model: 'Vehicle', color: 'Blue', regOwner: 'Browser Owner' });
+    await admin.locator('#am-ownerId').selectOption(String(ownerId));
+    await saveModal(admin);
+    await route(admin, 'settings', '#add-category');
+    await admin.locator('#add-category').click();
+    await filled(admin, { code: 'BROWSER', name: 'Browser category', note: 'Approved instructions for browser verification.', docs: 'Official citation\nIdentity document' });
+    await saveModal(admin);
+    const categoryId = await admin.evaluate(() => EH.data.types.find(t => t.code === 'BROWSER').id);
+    await admin.locator('#setting-sessionTimeout').fill('20');
+    await admin.locator('#account-settings button[type=submit]').click();
+    await admin.waitForFunction(() => EH.data.settings.sessionTimeout === 20);
+    check(true, 'Settings form persists');
+    // CSRF failure must keep the form open and refresh the token for a retry.
+    await route(admin, 'profile', '#contact-form');
+    await admin.evaluate(() => { EH.csrfToken = 'expired'; });
+    await admin.locator('#profile-phone').fill('09987654321');
+    await admin.locator('#contact-form button').click();
+    await admin.locator('#contact-error').filter({ hasText: 'expired' }).waitFor();
+    await admin.waitForFunction(() => EH.csrfToken !== 'expired');
+    await admin.locator('#contact-form button').click();
+    await admin.waitForFunction(() => EH.user.phone === '09987654321');
+    check(true, 'Expired token recovery persists profile on retry');
+    await login(officer, 'BROWSER-OFFICER', 'personnel', 'LTO');
+    await route(officer, 'record', '#record-form');
+    await officer.locator('#vehicle-id').fill('BROWSER001');
+    await officer.locator('#lookup-vehicle').click();
+    await officer.locator('[data-select-vehicle]').click();
+    await officer.locator('#violation-type').selectOption(String(categoryId));
+    await officer.locator('#municipality').selectOption('Sibalom');
+    await officer.locator('#location').fill('Browser test location');
+    await officer.locator('#remarks').fill('<img src=x onerror="window.__xss=1">');
+    await officer.locator('#submit-record').click();
+    await officer.waitForURL('**#/mine');
+    await officer.locator('[data-case]').first().waitFor();
+    const citation = await officer.evaluate(() => EH.data.violations.find(v => v.remarks.includes('window.__xss')));
+    check(!!citation && citation.agency === 'LTO', 'Citation form did not persist an agency record');
+    await officer.locator(`[data-case="${citation.id}"]`).click();
+    await officer.locator('#case-status').selectOption('Settled');
+    await officer.locator('#case-note').fill('Browser settlement reference');
+    await officer.locator('#status-form button').click();
+    await officer.locator('.ov').waitFor({ state: 'detached' });
+    check(await officer.evaluate(id => EH.data.violations.find(v => v.id === id).status === 'Settled', citation.id), 'Status form did not persist');
+    await route(officer, 'reports', '#report-content .stat');
+    await officer.locator('#report-type').selectOption('BROWSER');
+    await officer.locator('#report-filters button[type=submit]').click();
+    await officer.waitForFunction(() => !document.querySelector('#export-report').disabled);
+    const downloadPromise = officer.waitForEvent('download');
+    await officer.locator('#export-report').click();
+    const download = await downloadPromise;
+    const csv = fs.readFileSync(await download.path(), 'utf8');
+    check(csv.includes(citation.citation) && csv.includes('Browser category'), 'CSV omitted database report records');
+    await login(owner, 'BROWSER-LICENSE', 'owner');
+    await route(owner, 'violations', '#owner-violations');
+    await owner.getByRole('button', { name: 'View citation' }).click();
+    check((await owner.locator('.modal').innerText()).includes('Settled'), 'Owner did not receive updated case status');
+    check((await owner.locator('.modal').innerText()).includes('Approved instructions'), 'Owner did not receive configured instructions');
+    check(await owner.evaluate(() => !window.__xss), 'Stored user text executed as HTML');
+    await owner.locator('.modal-f button').click();
+    check(await owner.evaluate(() => EH.data.vehicles.length === 1 && EH.data.violations.length === 1), 'Owner received another account records');
+    await owner.goto(base + 'admin/index.html');
+    await owner.waitForURL('**/owner/index.html**', { waitUntil: 'domcontentloaded' });
+    check(true, 'Wrong-role workspace redirected');
+    await layouts(admin, 'admin', [['dashboard','.hero'], ['users','#add-user'], ['roles','#save-permissions'], ['owners','#add-vehicle'], ['audit','#export-audit'], ['settings','#account-settings'], ['profile','#contact-form']]);
+    await layouts(officer, 'personnel', [['dashboard','.hero'], ['record','#record-form'], ['search','#search-form'], ['cases','#case-table'], ['mine','#my-table'], ['reports','#report-filters'], ['profile','#contact-form']]);
+    await layouts(owner, 'owner', [['overview','.hero'], ['vehicles','[data-history]'], ['violations','#owner-violations'], ['guide','.steps'], ['profile','#contact-form']]);
+    // Axe runs against each signed-in shell and the actual rendered forms.
+    const AxeBuilder = dependency('@axe-core/playwright').default;
+    for (const [current, role] of [[admin, 'admin'], [officer, 'personnel'], [owner, 'owner']]) {
+      const result = await new AxeBuilder({ page: current }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      check(!result.violations.length, role + ' accessibility violations: ' + result.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')).join('; '));
+    }
+    await owner.locator('#logout').click();
+    await owner.locator('.modal-f').getByRole('button', { name: 'Sign out', exact: true }).click();
+    await owner.waitForURL('**/index.html?out=1', { waitUntil: 'domcontentloaded' });
+    await owner.goto(base + 'owner/index.html');
+    await owner.waitForURL('**/index.html?denied=owner', { waitUntil: 'domcontentloaded' });
+    check(true, 'Signed-out session cannot reopen a workspace');
+    check(errors.length === 0, 'Browser JavaScript errors: ' + errors.join('; '));
+    console.log(`PASS: ${checks} browser assertions; real registration, approval, ownership, citations, status, reports, CSV, profile, CSRF recovery, redirects, sign-out, accessibility, and 320/390/1440px layouts in both themes.`);
+    console.log('Screenshots: ' + artifacts);
+  } finally {
+    for (const context of contexts) await context.close();
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
