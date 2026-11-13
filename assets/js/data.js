@@ -20,12 +20,13 @@
     const url = new URL(apiURL);
     url.searchParams.set('action', action);
     Object.entries(options.query || {}).forEach(([key, value]) => { if (value !== undefined && value !== null) url.searchParams.set(key, String(value)); });
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
+    const multipart = options.body instanceof FormData;
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), options.timeout || 30000);
     try {
       const response = await fetch(url, {
         method, credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
-        headers: { Accept: 'application/json', ...(method !== 'GET' ? { 'Content-Type': 'application/json', 'X-CSRF-Token': EH.csrfToken } : {}) },
-        ...(method !== 'GET' ? { body: JSON.stringify(options.body || {}) } : {})
+        headers: { Accept: 'application/json', ...(method !== 'GET' ? { ...(!multipart ? { 'Content-Type': 'application/json' } : {}), 'X-CSRF-Token': EH.csrfToken } : {}) },
+        ...(method !== 'GET' ? { body: multipart ? options.body : JSON.stringify(options.body || {}) } : {})
       });
       let result;
       try { result = await response.json(); } catch (_) { throw new ApiError('The server returned an invalid response. Please try again.', response.status); }

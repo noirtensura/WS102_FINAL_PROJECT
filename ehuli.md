@@ -77,7 +77,7 @@ All vehicles link to the owner account; the personnel account uses LTO. Imported
 ## First-use workflow
 
 1. **Personnel:** submit the personnel registration form, choosing LTO or PNP. Registration creates a pending account. An administrator checks identity and agency, then activates it in **User Accounts**. Administrators can also create accounts directly and assign LTO Personnel, LTO Supervisor, or PNP Personnel.
-2. **Owners:** submit contact details, license number, and a vehicle claim. In **Owners & Vehicles**, an administrator reviews the claim and documents presented separately, then selects **Review & verify**. This activates and verifies the owner; it does not automatically link a claimed vehicle.
+2. **Owners:** submit contact details, license number, and a vehicle claim. When online ID checking is configured, upload and check the license photos before submitting. In **Owners & Vehicles**, an administrator reviews the ID check summary, original documents, and ownership claim, then selects **Review & verify**. This activates and verifies the owner; it does not automatically link a claimed vehicle. See [ID verification setup](IDENTITY_VERIFICATION.md) for provider keys and the existing-database migration.
 3. **Vehicles:** an administrator adds the actual registration record and links the correct active, verified owner. At least one plate, MV file, or conduction sticker is required. Identifier uniqueness ignores spaces and punctuation. Unlinking immediately removes owner access while retaining enforcement history.
 4. **Categories:** in **System Settings**, add approved violation categories, assessment information, document requirements, and settlement instructions. Personnel need an active category before recording a citation. No fees or legal requirements are assumed.
 5. **Citations:** personnel find and select an existing vehicle, enter the category, date, municipality, location, and remarks, then submit. The server assigns the citation number, officer, agency, Pending status, and initial history.
@@ -97,7 +97,7 @@ Every API action enforces authentication, roles, and applicable permissions on t
 
 Passwords use PHP `password_hash()` / `password_verify()` and are never returned by the API. Query values use native PDO prepared statements. Validation covers lengths, allowed roles/statuses, calendar dates, Antique municipalities, vehicle identifiers, active categories, and ownership eligibility. Identifier writes are serialized to prevent duplicate login identities across columns.
 
-Sessions use regenerated IDs, HTTP-only SameSite=Lax cookies, and Secure cookies on HTTPS. Login, logout, and password changes rotate CSRF tokens. JSON writes require a session token and reject foreign Origin headers. Password resets, role/status changes, and password changes invalidate affected sessions; self-service password changes preserve the current session while invalidating others.
+Sessions use regenerated IDs, HTTP-only SameSite=Lax cookies, and Secure cookies on HTTPS. Login, logout, and password changes rotate CSRF tokens. Writes, including multipart ID checks, require a session token and reject foreign Origin headers. Password resets, role/status changes, and password changes invalidate affected sessions; self-service password changes preserve the current session while invalidating others.
 
 The default inactivity timeout is 15 minutes. Five failed sign-ins from an IP or for an identifier within 15 minutes trigger throttling; administrators can configure the limit. Database locks make attempt reservations atomic across simultaneous sessions. Registration is limited to 10 attempts per IP per hour. Successful sign-ins do not count as failures.
 
@@ -125,12 +125,13 @@ SQL reference data consists of five groups, ten permissions, the initial permiss
 
 ## API and source
 
-Calls use `api/index.php?action=ACTION` and same-origin session cookies. Responses are `{ "data": ... }` or `{ "error": { "message": "...", "fields": { ... } } }`. GET `session` provides `csrfToken`; POST requests require JSON and the `X-CSRF-Token` header.
+Calls use `api/index.php?action=ACTION` and same-origin session cookies. Responses are `{ "data": ... }` or `{ "error": { "message": "...", "fields": { ... } } }`. GET `session` provides `csrfToken`; POST requests require JSON and the `X-CSRF-Token` header, except `identity_check`, which accepts multipart image uploads with the same CSRF header.
 
 | Method | Actions |
 | --- | --- |
 | GET | `session`, `bootstrap`, `vehicle_search`, `report`, administrator-only `email_outbox` |
 | POST | `login`, `logout`, `register`, `profile`, `password` |
+| POST, multipart | `identity_check` (provider configuration required) |
 | POST, administrator | `user_save`, `owner_verify`, `vehicle_save`, `vehicle_link`, `type_save`, `permissions_save`, `settings_save`, `email_process`, `email_retry` |
 | POST, permitted personnel | `violation_create`, `violation_status` |
 
@@ -139,6 +140,7 @@ Calls use `api/index.php?action=ACTION` and same-origin session cookies. Respons
 - `api/index.php`: HTTP, sessions, CSRF, dispatch and errors.
 - `api/lib.php`: PDO, validation, sessions, permissions, serialization and throttling.
 - `api/actions.php`: account, vehicle, citation, report and administration operations.
+- `api/identity.php`, `config/identity.php`: private document checking, optional LTO number lookup, and session-bound registration receipts.
 - `config/database.php`, `config/local.example.php`: database configuration.
 - `assets/js/data.js`: API client and authenticated bootstrap.
 - `assets/js/core.js`: shared UI, navigation, dialogs, profile and password forms.
@@ -168,6 +170,7 @@ With MariaDB running, from the project directory:
 python tests\backend_smoke.py
 python tests\backend_smoke.py --browser
 python tests\email_smoke.py
+python tests\identity_smoke.py
 ```
 
 The suite creates a random `ehuli_test_<random>` database, imports the actual SQL, starts temporary PHP processes, creates test-only accounts through the CLI/API, exercises workflows and denied requests, then drops that exact database and removes processes/session files. It never imports test records into `ehuli`. The connection user needs permission to create/drop temporary databases.
@@ -178,6 +181,6 @@ Coverage includes administrator setup, hashing, pending registration, approval, 
 
 ## Limitations
 
-Identity and ownership documents are checked manually outside the application. There is no document upload, OCR, official registry connection, email address verification, automated password recovery, or online payment integration. Email notifications currently cover settled-case confirmations. Administrators reset passwords after verifying identity. Permitted personnel update case statuses manually.
+Online ID photo checking through Didit and optional license-number lookup through Verihubs require your own provider keys; see [ID verification setup](IDENTITY_VERIFICATION.md). These checks assist administrator review and do not establish the uploader's identity, driving entitlement, agency assignment, or vehicle ownership. There is no direct government LTO API integration, selfie matching, email address verification, automated password recovery, or online payment integration. Email notifications currently cover settled-case confirmations. Administrators reset passwords after verifying identity. Permitted personnel update case statuses manually.
 
 Scoped records are loaded into dashboards and tables; large deployments will need server pagination and query tuning. Audit/history protection uses application permissions and relational constraints rather than an external immutable log. Local XAMPP has been verified; public hosting configuration, organizational approval procedures, and approved category content remain deployment responsibilities.

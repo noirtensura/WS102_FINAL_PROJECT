@@ -2,6 +2,16 @@
 
 Environment: Windows, XAMPP PHP 8.2.12 with PDO MySQL, MariaDB 10.4.32, Chrome through Playwright.
 
+## ID verification update — 13 November 2026: PASS
+
+- `python tests/identity_smoke.py`: **213 identity integration assertions passed** against loopback Didit/Verihubs fixtures. Covers multipart images, consent, CSRF/Origin, type/size limits, document/name/license/expiry checks, strict provider response mapping, provider failures, safe stored summaries, session-bound single-use receipts and expiry, pending approvals, stale check removal after identity edits, throttling, and endpoint restrictions.
+- `python tests/backend_smoke.py`: **423 existing API/database assertions passed** after the integration.
+- `node tests/identity_frontend_smoke.cjs`: focused headless Chrome tests passed for uploads, multipart/CSRF, receipt invalidation, registration submission, passport/reset behavior, manual/unavailable service states, 320/390-pixel layouts, and absence of JavaScript errors. These UI tests mock API responses and serve local assets; backend checks above separately exercise real PHP/MariaDB.
+- Changed PHP and JavaScript files pass syntax checks. Live identity providers were not contacted; live verification requires the application's own provider accounts and keys.
+- The additive `users.id_check` migration was applied to the local application database. The ignored, Apache-protected `config/identity.local.php` contains blank credentials ready to configure. ID checking remains disabled until a Didit key is supplied. XAMPP MariaDB was started for verification and remains running.
+
+The full browser and email results below are the earlier 1 November verification record.
+
 ## Full integration suite: PASS
 
 ```powershell
@@ -59,4 +69,4 @@ The previously quarantined setup scripts were restored by the user, reviewed, an
 
 ## Remaining limitations
 
-Document and identity checks are manual. There is no OCR, file upload, official registry connection, email address verification, automated password recovery, or online payments. Email delivery currently covers settled-case confirmations; background retries require scheduling the supplied worker. Large deployments need server pagination and query tuning. Public hosting security and organizational approval procedures require deployment-specific configuration; local XAMPP verification does not cover those environments.
+Uploaded ID document checks and optional LTO license-number lookup require the application's own Didit/Verihubs credentials; live providers have not been tested. Administrator identity and ownership review remains required. There is no direct government registry integration, selfie matching, email address verification, automated password recovery, or online payments. Email delivery currently covers settled-case confirmations; background retries require scheduling the supplied worker. Large deployments need server pagination and query tuning. Public hosting security and organizational approval procedures require deployment-specific configuration; local XAMPP verification does not cover those environments.

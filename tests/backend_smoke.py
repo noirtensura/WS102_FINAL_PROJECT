@@ -142,6 +142,8 @@ class Sandbox:
             self.env['EHULI_DB_NAME'] = self.name
             # Tests must never use a developer's real SMTP credentials/provider.
             self.env.update(EHULI_SMTP_HOST='', EHULI_SMTP_USERNAME='', EHULI_SMTP_PASSWORD='', EHULI_SMTP_FROM_EMAIL='', EHULI_SMTP_SECURITY='tls')
+            # Existing suites never upload documents to a real identity provider.
+            self.env.update(EHULI_IDENTITY_DIDIT_API_KEY='', EHULI_IDENTITY_VERIHUBS_APP_ID='', EHULI_IDENTITY_VERIHUBS_API_KEY='')
             script = (ROOT / 'database/ehuli.sql').read_text(encoding='utf-8')
             self.schema = re.sub(r'\behuli\b', self.name, script)
             self.sql(self.schema, database=False)

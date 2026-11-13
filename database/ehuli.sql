@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS users (
   group_key VARCHAR(20) NOT NULL,
   status ENUM('Pending','Active','Inactive','Suspended') NOT NULL DEFAULT 'Pending',
   verification ENUM('Pending','Verified') NOT NULL DEFAULT 'Pending',
+  id_check JSON NULL,
   license_number VARCHAR(40) NULL,
   badge_id VARCHAR(64) NULL,
   address VARCHAR(255) NOT NULL DEFAULT '',

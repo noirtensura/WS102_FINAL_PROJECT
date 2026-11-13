@@ -50,7 +50,7 @@ try {
         throw new ApiError(400, 'Choose a valid API action.');
     }
     $getActions = ['session', 'bootstrap', 'vehicle_search', 'report', 'email_outbox'];
-    $postActions = ['login', 'logout', 'register', 'profile', 'password', 'user_save', 'owner_verify', 'vehicle_save', 'vehicle_link', 'type_save', 'permissions_save', 'settings_save', 'violation_create', 'violation_status', 'email_retry', 'email_process'];
+    $postActions = ['login', 'logout', 'register', 'identity_check', 'profile', 'password', 'user_save', 'owner_verify', 'vehicle_save', 'vehicle_link', 'type_save', 'permissions_save', 'settings_save', 'violation_create', 'violation_status', 'email_retry', 'email_process'];
     if (!in_array($action, array_merge($getActions, $postActions), true)) {
         throw new ApiError(404, 'The requested API action was not found.');
     }
@@ -74,26 +74,36 @@ try {
         if (!is_string($csrf) || !hash_equals($_SESSION['csrf_token'], $csrf)) {
             throw new ApiError(419, 'Your request token has expired. Refresh the page and try again.');
         }
-        if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
-            throw new ApiError(415, 'Send this request as JSON.');
-        }
-        if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) {
-            throw new ApiError(413, 'The submitted request is too large.');
-        }
-        $raw = file_get_contents('php://input', false, null, 0, 65537);
-        if ($raw === false || strlen($raw) > 65536) {
-            throw new ApiError(413, 'The submitted request is too large.');
-        }
-        if (!str_starts_with(ltrim($raw), '{')) {
-            throw new ApiError(400, 'Send a valid JSON object.');
-        }
-        try {
-            $input = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
-        } catch (JsonException $error) {
-            throw new ApiError(400, 'The submitted JSON could not be read.');
-        }
-        if (!is_array($input)) {
-            throw new ApiError(400, 'Send a valid JSON object.');
+        if ($action === 'identity_check') {
+            if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > IDENTITY_MAX_REQUEST_BYTES) {
+                throw new ApiError(413, 'Upload at most two ID images, up to 2 MB each.');
+            }
+            if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/form-data;')) {
+                throw new ApiError(415, 'Send the ID images as a multipart form.');
+            }
+            $input = $_POST;
+        } else {
+            if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
+                throw new ApiError(415, 'Send this request as JSON.');
+            }
+            if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) {
+                throw new ApiError(413, 'The submitted request is too large.');
+            }
+            $raw = file_get_contents('php://input', false, null, 0, 65537);
+            if ($raw === false || strlen($raw) > 65536) {
+                throw new ApiError(413, 'The submitted request is too large.');
+            }
+            if (!str_starts_with(ltrim($raw), '{')) {
+                throw new ApiError(400, 'Send a valid JSON object.');
+            }
+            try {
+                $input = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+            } catch (JsonException $error) {
+                throw new ApiError(400, 'The submitted JSON could not be read.');
+            }
+            if (!is_array($input)) {
+                throw new ApiError(400, 'Send a valid JSON object.');
+            }
         }
     }
     if ($action === 'session') {
@@ -107,6 +117,9 @@ try {
     }
     if ($action === 'register') {
         respond(actionRegister($input), 201);
+    }
+    if ($action === 'identity_check') {
+        respond(actionIdentityCheck($input));
     }
     $user = currentUser();
     $result = match ($action) {

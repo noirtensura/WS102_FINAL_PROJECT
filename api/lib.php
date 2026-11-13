@@ -207,6 +207,7 @@ function publicUser(array $user): array
         'license' => $user['license_number'] ?? '', 'badgeId' => $user['badge_id'] ?? '',
         'address' => $user['address'], 'position' => $user['position'], 'municipality' => $user['municipality'] ?? '',
         'created' => substr($user['created_at'], 0, 10), 'lastLogin' => $user['last_login'] ?? '',
+        'idCheck' => isset($user['id_check']) ? json_decode($user['id_check'], true, 16, JSON_THROW_ON_ERROR) : null,
     ];
 }
 

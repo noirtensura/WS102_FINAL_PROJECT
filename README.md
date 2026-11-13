@@ -6,6 +6,7 @@ eHuli is a PHP/MySQL traffic violation and vehicle history application for admin
 - [Complete database schema](database/ehuli.sql)
 - [Email upgrade for existing databases](database/migrations/20261101_email_outbox.sql)
 - [Verified test results](tests/RESULTS.md)
+- [Uploaded ID checks, provider API keys, and setup](IDENTITY_VERIFICATION.md)
 
 Resolution confirmations are queued when a citation is marked Settled, sent through SMTP, and tracked in the administrator email screen. The optional local data loader creates three accounts and 30 fictional practice records using credentials supplied over standard input.
 

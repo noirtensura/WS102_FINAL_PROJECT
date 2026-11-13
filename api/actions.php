@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/mail.php';
+require_once __DIR__ . '/identity.php';
 
 function assertIdentifiers(array $identifiers, int $except = 0): void
 {
@@ -22,7 +23,7 @@ function actionSession(): array
     $user = currentUser(false);
     // A missing schema is reported to the frontend with a setup error, not a fake login.
     $admin = row("SELECT u.id FROM users u JOIN role_groups g ON g.group_key=u.group_key WHERE g.role='admin' LIMIT 1");
-    return ['user' => $user ? publicUser($user) : null, 'csrfToken' => $_SESSION['csrf_token'], 'setupRequired' => !$admin, 'settings' => ['minPassword' => settings()['minPassword']]];
+    return ['user' => $user ? publicUser($user) : null, 'csrfToken' => $_SESSION['csrf_token'], 'setupRequired' => !$admin, 'settings' => ['minPassword' => settings()['minPassword']], 'identityVerification' => identityPublicConfig()];
 }
 
 function actionLogin(array $input): array
@@ -105,15 +106,21 @@ function actionRegister(array $input): array
             throw new ApiError(422, 'Enter valid vehicle identifiers.');
         }
     }
-    transaction(static function () use ($name, $email, $username, $phone, $password, $license, $badge, $group, $position, $municipality, $claim): void {
+    $idCheck = identityRegistrationReceipt($input, $role, $name, $license);
+    transaction(static function () use ($name, $email, $username, $phone, $password, $license, $badge, $group, $position, $municipality, $claim, $idCheck): void {
         assertIdentifiers([$username, $email, $license, $badge]);
         query('INSERT INTO users (username,email,password_hash,full_name,phone,group_key,status,license_number,badge_id,position,municipality) VALUES (?,?,?,?,?,?,\'Pending\',?,?,?,?)', [$username, $email, password_hash($password, PASSWORD_DEFAULT), $name, $phone, $group, $license, $badge, $position, $municipality]);
         $id = (int) database()->lastInsertId();
+        if ($idCheck !== null) {
+            query('UPDATE users SET id_check=? WHERE id=?', [json_encode($idCheck, JSON_THROW_ON_ERROR), $id]);
+            audit($id, 'ID_CHECK', 'users', 'Online document check: ' . $idCheck['status'] . '; license record: ' . $idCheck['registryStatus'] . '. Administrator approval required.');
+        }
         if ($claim) {
             query('INSERT INTO ownership_requests (owner_id,plate,mv_file,vehicle_type,make_model) VALUES (?,?,?,?,?)', [$id, $claim['plate'], $claim['mv'], $claim['type'], $claim['makeModel']]);
         }
         audit($id, 'REGISTER', 'users', 'Registration submitted for administrator review.');
     });
+    unset($_SESSION['identity_check']);
     return ['message' => 'Registration submitted. An administrator must review and approve your account before you can sign in. Vehicle ownership is verified separately.'];
 }
 
@@ -235,6 +242,10 @@ function actionUserSave(array $actor, array $input): array
         } else {
             $invalidate = $group !== $existing['group_key'] || $status !== $existing['status'] || $password !== null;
             query('UPDATE users SET username=?,email=?,full_name=?,phone=?,group_key=?,status=?,license_number=?,badge_id=?,auth_version=auth_version+? WHERE id=?', [$username, $email, $name, $phone, $group, $status, $license ?: null, $badge ?: null, $invalidate ? 1 : 0, $id]);
+            if (isset($existing['id_check']) && ($name !== $existing['full_name'] || $license !== ($existing['license_number'] ?? ''))) {
+                query('UPDATE users SET id_check=NULL WHERE id=?', [$id]);
+                audit((int) $actor['id'], 'ID_CHECK_CLEARED', 'users', 'Identity details changed; the earlier document check no longer applies.');
+            }
             if ($password !== null) {
                 query('UPDATE users SET password_hash=? WHERE id=?', [password_hash($password, PASSWORD_DEFAULT), $id]);
             }
