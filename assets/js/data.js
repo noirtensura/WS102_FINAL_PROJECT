@@ -32,11 +32,21 @@
       try { result = await response.json(); } catch (_) { throw new ApiError('The server returned an invalid response. Please try again.', response.status); }
       if (!response.ok || result.error) {
         if (response.status === 419 && action !== 'session') {
+          // The CSRF token went stale (session regenerated in another tab, expired, or
+          // garbage-collected). The server rejected the request before doing anything,
+          // so fetch a fresh token and transparently retry once.
           const signedIn = !!EH.user;
+          let refreshed = false;
           try {
             await EH.loadSession();
-            if (signedIn && !EH.user) location.replace(new URL('index.html?expired=1', EH.baseURL));
+            refreshed = !!EH.csrfToken;
           } catch (_) {}
+          if (signedIn && !EH.user) {
+            location.replace(new URL('index.html?expired=1', EH.baseURL));
+          } else if (refreshed && !options._csrfRetried) {
+            clearTimeout(timer);
+            return EH.api(action, { ...options, _csrfRetried: true });
+          }
         }
         const fields = result.error && result.error.fields || {};
         let message = result.error && result.error.message || 'The request could not be completed.';
