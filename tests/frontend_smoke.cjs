@@ -148,15 +148,12 @@ function check(value, message) { checks++; assert.ok(value, message); }
     await admin.locator('#account-settings button[type=submit]').click();
     await admin.waitForFunction(() => EH.data.settings.sessionTimeout === 20);
     check(true, 'Settings form persists');
-    // CSRF failure must keep the form open and refresh the token for a retry.
+    // Stale CSRF token refreshes and transparently retries the request once.
     await route(admin, 'profile', '#contact-form');
     await admin.evaluate(() => { EH.csrfToken = 'expired'; });
     await admin.locator('#profile-phone').fill('09987654321');
     await admin.locator('#contact-form button').click();
-    await admin.locator('#contact-error').filter({ hasText: 'expired' }).waitFor();
-    await admin.waitForFunction(() => EH.csrfToken !== 'expired');
-    await admin.locator('#contact-form button').click();
-    await admin.waitForFunction(() => EH.user.phone === '09987654321');
+    await admin.waitForFunction(() => EH.csrfToken !== 'expired' && EH.user.phone === '09987654321');
     check(true, 'Expired token recovery persists profile on retry');
     await login(officer, 'BROWSER-OFFICER', 'personnel', 'LTO');
     await route(officer, 'record', '#record-form');
@@ -195,6 +192,16 @@ function check(value, message) { checks++; assert.ok(value, message); }
     check((await owner.locator('.modal').innerText()).includes('Approved instructions'), 'Owner did not receive configured instructions');
     check(await owner.evaluate(() => !window.__xss), 'Stored user text executed as HTML');
     await owner.locator('.modal-f button').click();
+    await route(owner, 'guide', '#nearby-settlement-card');
+    check((await owner.locator('#nearby-results .office-card').count()) === 21, 'Settlement guide did not render all 21 Antique offices');
+    await owner.locator('#nearby-municipality').selectOption('Pandan');
+    await owner.locator('[data-office-agency="LTO"]').click();
+    check((await owner.locator('#nearby-results .office-card').first().innerText()).includes('LTO Pandan Extension Office'), 'Nearby LTO search for Pandan did not rank Pandan Extension Office first');
+    await owner.locator('#nearby-reset-btn').click();
+    await owner.locator('#nearby-search').fill('Sibalom');
+    await owner.waitForFunction(() => document.querySelectorAll('#nearby-results .office-card').length === 1);
+    check((await owner.locator('#nearby-results .office-card').first().innerText()).includes('Sibalom MPS'), 'Nearby text search did not filter to Sibalom office');
+    await owner.locator('#nearby-reset-btn').click();
     check(await owner.evaluate(() => EH.data.vehicles.length === 1 && EH.data.violations.length === 1), 'Owner received another account records');
     await owner.goto(base + 'admin/index.html');
     await owner.waitForURL('**/owner/index.html**', { waitUntil: 'domcontentloaded' });
@@ -208,6 +215,9 @@ function check(value, message) { checks++; assert.ok(value, message); }
       const result = await new AxeBuilder({ page: current }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
       check(!result.violations.length, role + ' accessibility violations: ' + result.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')).join('; '));
     }
+    await route(owner, 'guide', '#nearby-settlement-card');
+    const guideAxe = await new AxeBuilder({ page: owner }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    check(!guideAxe.violations.length, 'owner/guide accessibility violations: ' + guideAxe.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')).join('; '));
     await owner.locator('#logout').click();
     await owner.locator('.modal-f').getByRole('button', { name: 'Sign out', exact: true }).click();
     await owner.waitForURL('**/index.html?out=1', { waitUntil: 'domcontentloaded' });

@@ -3683,3 +3683,165 @@ html[data-theme="light"] .hero .btn-g:hover { background: #014F86; color: #FFFFF
   .m-bottom-nav, .workspace-notice { display: none !important; }
   .main { padding-bottom: 0; }
 }
+
+/* ---------- Settlement Guide: Nearby Antique Offices Finder ---------- */
+.nearby-citation-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: rgba(42, 111, 151, 0.16);
+  border: 1px solid rgba(224, 250, 255, 0.22);
+}
+.nearby-citation-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.nearby-citation-label .ic {
+  color: var(--info);
+  margin-top: 2px;
+  flex: none;
+}
+.nearby-citation-bar .chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.nearby-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+.nearby-summary-bar {
+  margin: 16px 0;
+}
+.nearby-summary-bar .alert > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.office-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.office-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: rgba(11, 19, 43, 0.55);
+  border: 1px solid var(--line);
+  transition: transform 0.2s var(--ease), border-color 0.2s, box-shadow 0.2s;
+}
+.office-card:hover {
+  border-color: rgba(224, 250, 255, 0.3);
+  box-shadow: var(--sh-2);
+}
+.office-card.recommended {
+  border-color: rgba(42, 157, 143, 0.65);
+  box-shadow: 0 6px 24px rgba(42, 157, 143, 0.16), inset 0 0 0 1px rgba(42, 157, 143, 0.25);
+}
+.office-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.office-head .badge {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
+.office-title {
+  font-size: 16.5px;
+  margin: 12px 0 4px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.office-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.office-sub .ic {
+  color: var(--info);
+}
+.office-kv {
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 8px 12px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.office-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+}
+html[data-theme="light"] .nearby-citation-bar {
+  background: #F0F9FF;
+  border-color: #BAE6FD;
+}
+html[data-theme="light"] .office-card {
+  background: #F8FAFC;
+  border-color: var(--line);
+}
+html[data-theme="light"] .office-card:hover {
+  background: #FFFFFF;
+  border-color: #0284C7;
+}
+html[data-theme="light"] .office-card.recommended {
+  background: #FFFFFF;
+  border-color: #0D9488;
+  box-shadow: 0 6px 20px rgba(13, 148, 136, 0.12), inset 0 0 0 1px rgba(13, 148, 136, 0.2);
+}
+@media (max-width: 980px) {
+  .nearby-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .office-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  #nearby-settlement-card .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  #nearby-settlement-card .tabs button {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-align: center;
+  }
+  .office-kv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .office-kv dt {
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .office-kv dt:first-child {
+    margin-top: 0;
+  }
+  .office-actions .btn {
+    flex: 1 1 130px;
+  }
+}

@@ -86,7 +86,7 @@ The command generates a different password for each account and saves all six lo
 4. **Categories:** in **System Settings**, add approved violation categories, assessment information, document requirements, and settlement instructions. Personnel need an active category before recording a citation. No fees or legal requirements are assumed.
 5. **Citations:** personnel find and select an existing vehicle, enter the category, date, municipality, location, and remarks, then submit. The server assigns the citation number, officer, agency, Pending status, and initial history.
 6. **Case updates:** permitted personnel update their agency's citations with a reason/reference. Statuses are Pending, Under Review, Settled, and Forwarded. Settled cases first reopen as Under Review. Changes append history.
-7. **Reports and owner access:** personnel filter agency reports by date, category, and municipality, print, or export CSV. Verified owners view linked vehicles and their citations from both agencies, including history and configured instructions.
+7. **Reports and owner access:** personnel filter agency reports by date, category, and municipality, print, or export CSV. Verified owners view linked vehicles and their citations from both agencies, including history, configured instructions, and the **Settlement Guide** nearby office finder covering LTO cashiers, PNP municipal police stations, and Municipal Treasurer's Offices across all 18 municipalities of Antique.
 
 ## Access and security
 
