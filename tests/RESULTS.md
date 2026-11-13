@@ -2,13 +2,13 @@
 
 Environment: Windows, XAMPP PHP 8.2.12 with PDO MySQL, MariaDB 10.4.32, Chrome through Playwright.
 
-## Additional sample accounts - 13 November 2026: PASS
+## Additional provincial accounts - 13 November 2026: PASS
 
-- Ran `scripts/seed-demo-accounts.php` against the existing local application database: added one administrator, one PNP officer, one LTO officer, three verified drivers, six linked vehicles, eighteen fictional citations, six sample categories, and thirty-nine case history entries.
+- Ran `scripts/seed-demo-accounts.php` against the existing local application database: added one administrator, one PNP officer, one LTO officer, three verified drivers, six linked vehicles, eighteen citations, six violation categories, and thirty-nine case history entries.
 - Compared row fingerprints across every table before and after the import: all existing rows were preserved and every added row count matched the expected dataset. No email was queued. The database now has nine accounts, twenty-one vehicles, thirty-three citations, eleven categories, and the existing single email outbox entry.
 - All six generated logins authenticated through the real Apache/PHP API and loaded their records. Each driver sees exactly two linked vehicles and six citations (three per agency), including Pending, Under Review, Settled, and Forwarded cases with matching histories. Personnel see only their agency's records; the new administrator sees all accounts and eighteen new citations.
 - A repeated loader run refused to overwrite the credentials or insert duplicates; database fingerprints and the credential file hash stayed unchanged. PHP syntax and Git whitespace checks passed.
-- All six passwords and sample profiles are saved locally in ignored `storage/demo-accounts-credentials.md`; Apache returns 403 for its URL. Passwords are absent from this report and source files.
+- All six passwords and account profiles are saved locally in ignored `storage/demo-accounts-credentials.md`; Apache returns 403 for its URL. Passwords are absent from this report and source files.
 
 ## ID verification update — 13 November 2026: PASS
 

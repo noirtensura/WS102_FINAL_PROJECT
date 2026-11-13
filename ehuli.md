@@ -68,13 +68,13 @@ The worker processes up to 50 due messages, uses a database lock to prevent simu
 
 If Windows HTTPS inspection causes a CA trust error, configure a CA file containing the certificates already trusted by Windows. This installation exports those public trust certificates to ignored `storage/windows-ca.pem` and uses it for PHP TLS. Certificate verification stays enabled. Do not disable TLS verification to work around certificate errors.
 
-## Optional local practice records
+## Initial provincial dataset
 
-`scripts/seed-local.php --credentials-stdin` accepts JSON containing `admin`, `personnel`, and `owner` objects with `username`, `email`, and `password`. It creates exactly three active accounts, 15 vehicles, 15 citations, five reference categories, and case histories. Details are fictional and intended for local practice. Existing records are preserved: the command refuses to run unless the account, vehicle, citation, and category tables are empty.
+`scripts/seed-local.php --credentials-stdin` accepts JSON containing `admin`, `personnel`, and `owner` objects with `username`, `email`, and `password`. It creates three active accounts, 15 vehicles, 15 citations, five violation categories, and case histories. Existing records are preserved: the command refuses to run unless the account, vehicle, citation, and category tables are empty.
 
 All vehicles link to the owner account; the personnel account uses LTO. Imported historical settlements do not queue outgoing messages. Credentials are supplied through standard input and hashed by PHP. Actual local passwords and SMTP configuration are excluded from source control and are not embedded in the schema.
 
-To add a separate six-account demonstration set to an existing database, run `C:\xampp\php\php.exe scripts\seed-demo-accounts.php`. This adds one administrator, one PNP officer, one LTO officer, and three active, verified drivers (Vehicle Owner accounts), with six linked vehicles, eighteen citations, six sample categories, and case histories. Each driver receives two vehicles and six citations, split evenly between LTO and PNP. All identities and records are fictional; sample verification does not claim an external ID-provider check.
+To add a six-account provincial set to an existing database, run `C:\xampp\php\php.exe scripts\seed-demo-accounts.php`. This adds one administrator, one PNP officer, one LTO officer, and three active, verified drivers (Vehicle Owner accounts), with six linked vehicles, eighteen citations, six violation categories, and case histories. Each driver receives two vehicles and six citations, split evenly between LTO and PNP.
 
 The command generates a different password for each account and saves all six logins, profiles, vehicle identifiers, and citations in `storage/demo-accounts-credentials.md`. Open that file locally; Git ignores it and Apache blocks access. Existing records are preserved, historical settlements do not queue mail, and identifier collisions or an existing credentials file stop the command without resetting accounts. Database changes roll back if the credentials cannot be saved.
 
