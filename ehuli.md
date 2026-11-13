@@ -74,6 +74,10 @@ If Windows HTTPS inspection causes a CA trust error, configure a CA file contain
 
 All vehicles link to the owner account; the personnel account uses LTO. Imported historical settlements do not queue outgoing messages. Credentials are supplied through standard input and hashed by PHP. Actual local passwords and SMTP configuration are excluded from source control and are not embedded in the schema.
 
+To add a separate six-account demonstration set to an existing database, run `C:\xampp\php\php.exe scripts\seed-demo-accounts.php`. This adds one administrator, one PNP officer, one LTO officer, and three active, verified drivers (Vehicle Owner accounts), with six linked vehicles, eighteen citations, six sample categories, and case histories. Each driver receives two vehicles and six citations, split evenly between LTO and PNP. All identities and records are fictional; sample verification does not claim an external ID-provider check.
+
+The command generates a different password for each account and saves all six logins, profiles, vehicle identifiers, and citations in `storage/demo-accounts-credentials.md`. Open that file locally; Git ignores it and Apache blocks access. Existing records are preserved, historical settlements do not queue mail, and identifier collisions or an existing credentials file stop the command without resetting accounts. Database changes roll back if the credentials cannot be saved.
+
 ## First-use workflow
 
 1. **Personnel:** submit the personnel registration form, choosing LTO or PNP. Registration creates a pending account. An administrator checks identity and agency, then activates it in **User Accounts**. Administrators can also create accounts directly and assign LTO Personnel, LTO Supervisor, or PNP Personnel.
