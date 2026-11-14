@@ -86,7 +86,7 @@ The command generates a different password for each account and saves all six lo
 4. **Categories:** in **System Settings**, add approved violation categories, assessment information, document requirements, and settlement instructions. Personnel need an active category before recording a citation. No fees or legal requirements are assumed.
 5. **Citations:** personnel find and select an existing vehicle, enter the category, date, municipality, location, and remarks, then submit. The server assigns the citation number, officer, agency, Pending status, and initial history.
 6. **Case updates:** permitted personnel update their agency's citations with a reason/reference. Statuses are Pending, Under Review, Settled, and Forwarded. Settled cases first reopen as Under Review. Changes append history.
-7. **Reports and owner access:** personnel filter agency reports by date, category, and municipality, print, or export CSV. Verified owners view linked vehicles and their citations from both agencies, including history, configured instructions, and the **Settlement Guide** nearby office finder covering LTO cashiers, PNP municipal police stations, and Municipal Treasurer's Offices across all 18 municipalities of Antique.
+7. **Reports and owner access:** personnel filter agency reports by date, category, and municipality, print, or export CSV. Verified owners view linked vehicles and their citations from both agencies, including history, configured instructions, and the **Settlement Guide**. Its directory contains two LTO offices, the Antique Highway Patrol inquiry point, and 18 municipal police inquiry references with official sources. Search by municipality, agency, or service; use GPS or a municipality center for approximate nearest-first sorting and distance filters. Directions opens Google Maps for the named office. The guide explains LTO and municipal settlement steps, documents, and deadlines; the venue on the ticket takes priority over proximity. Only published contacts are shown, and office processing/payment availability must be confirmed before travelling. Location is not saved or sent to the application API.
 
 ## Access and security
 
@@ -148,6 +148,7 @@ Calls use `api/index.php?action=ACTION` and same-origin session cookies. Respons
 - `config/database.php`, `config/local.example.php`: database configuration.
 - `assets/js/data.js`: API client and authenticated bootstrap.
 - `assets/js/core.js`: shared UI, navigation, dialogs, profile and password forms.
+- `assets/js/settlement-offices.js`: sourced Antique office references, directory publication dates, and approximate municipality centers used by the owner Settlement Guide.
 - `assets/js/portal.js`, `register.js`, `admin.js`, `personnel.js`, `owner.js`: connected page workflows.
 - `assets/css/ehuli.css`: responsive light/dark design system.
 - `scripts/create-admin.php`, `create-admin.ps1`: first-administrator setup.

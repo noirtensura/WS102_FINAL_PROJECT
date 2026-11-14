@@ -2,7 +2,11 @@
 (function () {
   const EH = (window.EH = window.EH || {});
   const script = document.currentScript;
-  EH.baseURL = new URL('../../', script.src).href;
+  const scriptURL = new URL(script.src);
+  // Apache collapses repeated slashes before setting the session cookie path.
+  // Use the same path so the browser sends that cookie with every API request.
+  scriptURL.pathname = scriptURL.pathname.replace(/\/{2,}/g, '/');
+  EH.baseURL = new URL('../../', scriptURL).href;
   const apiURL = new URL('api/index.php', EH.baseURL);
   EH.MUNICIPALITIES = ['Anini-y', 'Barbaza', 'Belison', 'Bugasong', 'Caluya', 'Culasi', 'Hamtic', 'Laua-an', 'Libertad', 'Pandan', 'Patnongon', 'San Jose de Buenavista', 'San Remigio', 'Sebaste', 'Sibalom', 'Tibiao', 'Tobias Fornier', 'Valderrama'];
   EH.GROUP_LABEL = { admin: 'Administrator', lto: 'LTO Personnel', lto_sup: 'LTO Supervisor', pnp: 'PNP Personnel', owner: 'Vehicle Owner' };
@@ -16,7 +20,17 @@
   }
   EH.api = async (action, options = {}) => {
     const method = options.method || 'GET';
-    if (method !== 'GET' && !EH.csrfToken) await EH.loadSession();
+    const requestUserId = EH.user?.id ?? null;
+    const ensureSameUser = () => {
+      if (requestUserId === null || EH.user?.id === requestUserId) return;
+      const message = EH.user ? 'Your account changed in another tab. Reload the page and try again.' : 'Your session has ended. Please sign in again.';
+      location.replace(EH.user ? EH.workspaceURL(EH.user) : new URL('index.html?expired=1', EH.baseURL));
+      throw new ApiError(message, 419);
+    };
+    if (method !== 'GET' && !EH.csrfToken) {
+      await EH.loadSession();
+      ensureSameUser();
+    }
     const url = new URL(apiURL);
     url.searchParams.set('action', action);
     Object.entries(options.query || {}).forEach(([key, value]) => { if (value !== undefined && value !== null) url.searchParams.set(key, String(value)); });
@@ -31,19 +45,17 @@
       let result;
       try { result = await response.json(); } catch (_) { throw new ApiError('The server returned an invalid response. Please try again.', response.status); }
       if (!response.ok || result.error) {
-        if (response.status === 419 && action !== 'session') {
+        if (response.status === 419 && action !== 'session' && !options._csrfRetried) {
           // The CSRF token went stale (session regenerated in another tab, expired, or
           // garbage-collected). The server rejected the request before doing anything,
           // so fetch a fresh token and transparently retry once.
-          const signedIn = !!EH.user;
           let refreshed = false;
           try {
             await EH.loadSession();
             refreshed = !!EH.csrfToken;
           } catch (_) {}
-          if (signedIn && !EH.user) {
-            location.replace(new URL('index.html?expired=1', EH.baseURL));
-          } else if (refreshed && !options._csrfRetried) {
+          ensureSameUser();
+          if (refreshed) {
             clearTimeout(timer);
             return EH.api(action, { ...options, _csrfRetried: true });
           }

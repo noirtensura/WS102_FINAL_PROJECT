@@ -3685,6 +3685,12 @@ html[data-theme="light"] .hero .btn-g:hover { background: #014F86; color: #FFFFF
 }
 
 /* ---------- Settlement Guide: Nearby Antique Offices Finder ---------- */
+.guide-requirements p, .guide-sources p { margin-top: 12px; }
+.guide-sources ul { margin: 14px 0 0; padding-left: 20px; }
+.guide-sources li + li { margin-top: 10px; }
+.guide-sources a, .office-kv a { overflow-wrap: anywhere; }
+.nearby-distance-note { margin: 0 0 18px; }
+.agency-settle-card .badge { white-space: normal; }
 .nearby-citation-bar {
   display: flex;
   flex-direction: column;

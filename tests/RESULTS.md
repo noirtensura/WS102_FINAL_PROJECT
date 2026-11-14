@@ -2,6 +2,21 @@
 
 Environment: Windows, XAMPP PHP 8.2.12 with PDO MySQL, MariaDB 10.4.32, Chrome through Playwright.
 
+## Antique settlement guide - 14 November 2026: PASS
+
+- Researched official LTO Region VI office listings, LTO settlement/adjudication charters and 2026 guidance, the official PNP PRO 6 station list, and the PNP Highway Patrol directory. The guide links sources and publication dates for its 21 office references; unsupported police/treasurer co-location, street addresses, phone numbers, hours, and province-wide 72-hour deadlines were removed.
+- Added ticket-based LTO and municipal settlement instructions, document guidance, deadline context, and payment/release follow-up. Nearby references are inquiry points; they do not guarantee authority to collect a particular fine. Distance estimates use municipality centers and explicitly distinguish road/ferry travel from straight-line proximity.
+- `node tests/settlement_frontend_smoke.cjs`: **32 browser assertions passed**, covering GPS and denied-location fallback, municipality and agency filters, strict 15 km filtering, real directions URLs, citation matching, per-office source links, empty results, and 320/390/1440-pixel layouts in both themes. Search submits no location data or mutations to the API.
+- `python tests/backend_smoke.py --browser`: **423 API/database assertions and 353 browser assertions passed** against an isolated database. Includes real owner-guide navigation, Pandan ranking, Sibalom search, and guide accessibility checks. No case, payment, or account data was changed in the local application database by these suites.
+
+## Login token recovery - 14 November 2026: PASS
+
+- Reproduced login failure at `http://localhost//WS102_FINAL_PROJECT/`: Apache issued a cookie scoped to `/WS102_FINAL_PROJECT/`, which the browser did not send with double-slash API requests. The client now normalizes its API and workspace URLs to the cookie path.
+- Verified the actual XAMPP API returns `419 Page Expired` for a rejected token. An explicit reason phrase prevents Apache from substituting HTTP 500, allowing the existing automatic recovery to run.
+- All six saved accounts signed in through real Chrome/XAMPP from the double-slash URL. Cleared-cookie and stale-token logins recovered after exactly one retry and loaded the correct workspace. Passwords were neither changed nor included in test output.
+- `node tests/api_client_smoke.cjs`: **11 checks passed**, covering URL normalization, bounded retry, preserved JSON/uploads, and preventing form submission after account switching or session expiry, including missing-token preflight.
+- `python tests/backend_smoke.py --browser`: **423 API/database assertions and 353 browser assertions passed** against an isolated database, including stale-token login and profile recovery. Temporary test databases and processes were cleaned up. PHP/JavaScript syntax and Git whitespace checks passed.
+
 ## Additional provincial accounts - 13 November 2026: PASS
 
 - Ran `scripts/seed-demo-accounts.php` against the existing local application database: added one administrator, one PNP officer, one LTO officer, three verified drivers, six linked vehicles, eighteen citations, six violation categories, and thirty-nine case history entries.

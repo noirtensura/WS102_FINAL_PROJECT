@@ -22,7 +22,12 @@ function respond(mixed $data, int $status = 200): never
 
 function fail(int $status, string $message, array $fields = []): never
 {
-    http_response_code($status);
+    // Apache needs an explicit reason phrase for this nonstandard status.
+    if ($status === 419) {
+        header('HTTP/1.1 419 Page Expired');
+    } else {
+        http_response_code($status);
+    }
     $error = ['message' => $message];
     if ($fields) {
         $error['fields'] = $fields;

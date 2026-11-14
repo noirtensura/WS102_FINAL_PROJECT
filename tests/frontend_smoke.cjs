@@ -44,14 +44,22 @@ function check(value, message) { checks++; assert.ok(value, message); }
     page.setDefaultNavigationTimeout(20000);
     return page;
   }
-  async function login(page, identifier, role, agency) {
+  async function login(page, identifier, role, agency, expiredToken = false) {
     await page.goto(base + 'index.html?role=' + role + (agency ? '&agency=' + agency : ''));
     await page.locator('#username-input').waitFor({ state: 'visible' });
     await page.waitForFunction(() => !document.querySelector('#username-input').disabled);
     await page.locator('#username-input').fill(identifier);
     await page.locator('#password-input').fill(password);
+    if (expiredToken) await page.evaluate(() => { EH.csrfToken = 'expired'; });
+    const loginStatuses = [];
+    const loginResponse = response => {
+      if (new URL(response.url()).searchParams.get('action') === 'login' && response.request().method() === 'POST') loginStatuses.push(response.status());
+    };
+    page.on('response', loginResponse);
     await page.locator('#submit-btn').click();
     await page.waitForURL('**/' + role + '/index.html**', { waitUntil: 'domcontentloaded' });
+    page.off('response', loginResponse);
+    check(JSON.stringify(loginStatuses) === JSON.stringify(expiredToken ? [419, 200] : [200]), 'Login did not recover from a stale token exactly once');
     await page.locator('#logout').waitFor();
     await page.waitForFunction(() => [...document.styleSheets].some(sheet => { try { return sheet.href?.endsWith('/assets/css/ehuli.css') && sheet.cssRules.length > 0; } catch (_) { return false; } }));
     check(await page.evaluate(() => EH.user.role) === role, 'Login routed to the wrong role');
@@ -118,7 +126,7 @@ function check(value, message) { checks++; assert.ok(value, message); }
     const owner = await page(), officer = await page(), admin = await page();
     await register(owner, 'owner');
     await register(officer, 'personnel');
-    await login(admin, 'integration_admin', 'admin');
+    await login(admin, 'integration_admin', 'admin', undefined, true);
     // Keep the long-identifier regression covered in standalone browser runs too.
     await admin.evaluate(async ({ password, email }) => {
       await EH.api('user_save', { method: 'POST', body: { name: 'Browser Long Identifier', username: 'browser_long_identifier', email, phone: '', role: 'owner', group: 'owner', status: 'Pending', password } });
@@ -154,7 +162,8 @@ function check(value, message) { checks++; assert.ok(value, message); }
     await admin.locator('#profile-phone').fill('09987654321');
     await admin.locator('#contact-form button').click();
     await admin.waitForFunction(() => EH.csrfToken !== 'expired' && EH.user.phone === '09987654321');
-    check(true, 'Expired token recovery persists profile on retry');
+    check(!(await admin.locator('#contact-error').innerText()).trim(), 'Automatic token recovery displayed an error');
+    check(true, 'Expired token recovery persists profile after one submission');
     await login(officer, 'BROWSER-OFFICER', 'personnel', 'LTO');
     await route(officer, 'record', '#record-form');
     await officer.locator('#vehicle-id').fill('BROWSER001');
