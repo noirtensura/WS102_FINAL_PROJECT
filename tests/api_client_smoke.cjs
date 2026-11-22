@@ -45,7 +45,8 @@ test('API requests normalize repeated slashes to match session cookie paths', as
     assert.equal(EH.baseURL, expectedBase);
     assert.equal(requests[0].url, expectedBase + 'api/index.php?action=session');
     assert.equal(requests[0].credentials, 'same-origin');
-    assert.equal(EH.workspaceURL({ role: 'owner' }), expectedBase + 'owner/index.html');
+    assert.equal(EH.workspaceURL({ role: 'owner' }), expectedBase + 'php/owner.php');
+    assert.equal(EH.landingURL('role=owner'), expectedBase + 'php/ehuli.php?role=owner');
   }
 });
 
@@ -94,7 +95,7 @@ test('expired authenticated session redirects without replaying the submitted fo
   EH.user = account; EH.csrfToken = 'stale';
   await assert.rejects(EH.api('profile', { method: 'POST', body: { phone: '09987654321' } }), error => error.status === 419);
   assert.deepEqual(actions(requests), [['profile', 'POST'], ['session', 'GET']]);
-  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/index.html?expired=1']);
+  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/php/ehuli.php?expired=1']);
 });
 
 test('account changed in another tab never receives the previous account form', async () => {
@@ -104,7 +105,7 @@ test('account changed in another tab never receives the previous account form', 
   EH.user = account; EH.csrfToken = 'stale';
   await assert.rejects(EH.api('profile', { method: 'POST', body: { phone: '09987654321' } }), error => error.status === 419 && /account changed/i.test(error.message));
   assert.deepEqual(actions(requests), [['profile', 'POST'], ['session', 'GET']]);
-  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/owner/index.html']);
+  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/php/owner.php']);
 });
 
 test('missing-token preflight stops the form when another account is now signed in', async () => {
@@ -114,7 +115,7 @@ test('missing-token preflight stops the form when another account is now signed 
   EH.user = account;
   await assert.rejects(EH.api('profile', { method: 'POST', body: { phone: '09987654321' } }), error => error.status === 419 && /account changed/i.test(error.message));
   assert.deepEqual(actions(requests), [['session', 'GET']]);
-  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/owner/index.html']);
+  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/php/owner.php']);
 });
 
 test('missing-token preflight stops the form when its authenticated session has expired', async () => {
@@ -124,7 +125,7 @@ test('missing-token preflight stops the form when its authenticated session has 
   EH.user = account;
   await assert.rejects(EH.api('profile', { method: 'POST', body: { phone: '09987654321' } }), error => error.status === 419);
   assert.deepEqual(actions(requests), [['session', 'GET']]);
-  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/index.html?expired=1']);
+  assert.deepEqual(redirects, ['http://localhost/WS102_FINAL_PROJECT/php/ehuli.php?expired=1']);
 });
 
 test('multipart token recovery preserves uploads, query, and browser-generated content type', async () => {

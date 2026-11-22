@@ -97,6 +97,7 @@ def email_workflows(sandbox, smtp):
     check(str(message['To']) == 'owner@example.test', 'SMTP recipient differs from verified linked owner')
     check(record['citation'] in str(message['Subject']), 'Resolution email omits citation')
     check('marked Settled' in message.get_content() and 'MAIL-001' in message.get_content(), 'Resolution body omits actual case/vehicle')
+    check('/php/owner.php#/violations' in message.get_content(), 'Resolution body omits owner portal link')
     check(latest()['status'] == 'Sent' and latest()['sent'], 'SMTP acceptance was not recorded')
     check(worker()['sent'] == 0 and len(smtp.messages) == 1, 'Completed message was resent')
 

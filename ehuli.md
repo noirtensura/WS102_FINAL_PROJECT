@@ -12,7 +12,7 @@ Requirements: Apache, PHP 8.2+ with `pdo_mysql`, and MariaDB 10.4+ or MySQL 8. T
 2. In `http://localhost/phpmyadmin/`, use **Import** and select `database/ehuli.sql`. The complete script creates `ehuli`, all tables, constraints, indexes, and reference data. It contains no user accounts, passwords, vehicles, citations, or sample violation categories.
 3. The default local connection is `127.0.0.1:3306`, database `ehuli`, user `root`, empty password. If your XAMPP credentials differ, copy `config/local.example.php` to `config/local.php` and edit its values. Explicit environment variables `EHULI_DB_HOST`, `EHULI_DB_PORT`, `EHULI_DB_NAME`, `EHULI_DB_USER`, and `EHULI_DB_PASSWORD` override the local file. If changing the database name, change `CREATE DATABASE` and `USE` in the SQL before import too.
 4. Create your first real administrator using the command below. Choose your own username, name, email, and password. Passwords require at least 10 characters, uppercase and lowercase letters, a number, and a symbol; the maximum is 72 bytes.
-5. Open `http://localhost/WS102_FINAL_PROJECT/`, select **Administrator**, and sign in with your chosen credentials.
+5. Open `http://localhost/WS102_FINAL_PROJECT/php/ehuli.php` (or `http://localhost/WS102_FINAL_PROJECT/`, which redirects there), select **Administrator**, and sign in with your chosen credentials.
 
 From PowerShell in the project directory, the recommended setup command masks the password and confirmation:
 
@@ -141,6 +141,8 @@ Calls use `api/index.php?action=ACTION` and same-origin session cookies. Respons
 
 `bootstrap` returns account-scoped records. Errors include 401 for authentication, 403 for permissions, 409 for conflicts, 419 for CSRF, 422 for validation, 429 for throttling, and 503 for unavailable database setup. Internal details are logged rather than exposed.
 
+- `index.php`: root redirect to `php/ehuli.php`.
+- `php/ehuli.php`, `admin.php`, `owner.php`, `owner-register.php`, `personnel.php`, `personnel-register.php`: landing, role workspace, and registration pages.
 - `api/index.php`: HTTP, sessions, CSRF, dispatch and errors.
 - `api/lib.php`: PDO, validation, sessions, permissions, serialization and throttling.
 - `api/actions.php`: account, vehicle, citation, report and administration operations.

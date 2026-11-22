@@ -1,11 +1,18 @@
 /* Registration UI checks with local assets and mocked APIs; no ID leaves the browser. */
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 let chromium;
 try { ({ chromium } = require('playwright')); }
 catch (_) { ({ chromium } = require(path.join(process.env.EHULI_TEST_NODE_MODULES || path.join(os.tmpdir(), 'ehuli-identity-ui-check/node_modules'), 'playwright'))); }
 const root = path.resolve(__dirname, '..');
+const phpBin = process.env.EHULI_TEST_PHP || (process.platform === 'win32' ? 'C:/xampp/php/php.exe' : 'php');
+function renderPhpPage(filePath) {
+  try { return execFileSync(phpBin, ['-d', 'display_errors=0', filePath], { encoding: 'utf8' }); }
+  catch (_) { return fs.readFileSync(filePath, 'utf8').replace(/^<\?php[\s\S]*?\?>\s*/i, ''); }
+}
 
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.platform === 'win32' ? { executablePath: process.env.EHULI_TEST_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe' } : {}) });
@@ -32,10 +39,13 @@ const root = path.resolve(__dirname, '..');
         if (action === 'register') { registerBodies.push(route.request().postDataJSON()); data = { message: 'An administrator must approve your account.' }; }
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data }) });
       }
-      return route.fulfill({ path: path.join(root, url.pathname) });
+      const target = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+      if (!target.startsWith(root + path.sep)) return route.abort();
+      if (target.endsWith('.php')) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: renderPhpPage(target) });
+      return route.fulfill({ path: target });
     });
     const photo = { name: 'id.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/W2kAAAAASUVORK5CYII=', 'base64') };
-    await page.goto('https://ehuli.test/owner/register.html');
+    await page.goto('https://ehuli.test/php/owner-register.php');
     await page.waitForFunction(() => !document.querySelector('#register-submit').disabled);
     assert.equal(await page.locator('#id-upload-fields').isVisible(), true);
     for (const [id, value] of Object.entries({ 'full-name': 'Sample Owner', email: 'test@example.test', phone: '09123456789', license: 'A12-34-123456', 'register-password': 'SamplePass!42', 'register-confirm': 'SamplePass!42', plate: 'ABC123', mv: 'MV123', 'make-model': 'Sample Car' })) await page.locator('#' + id).fill(value);
@@ -57,25 +67,25 @@ const root = path.resolve(__dirname, '..');
     await page.locator('.registration-success').waitFor();
     assert.equal(registerBodies[0].identityToken, 'receipt-2');
 
-    await page.goto('https://ehuli.test/personnel/register.html');
+    await page.goto('https://ehuli.test/php/personnel-register.php');
     await page.waitForFunction(() => !document.querySelector('#register-submit').disabled);
     await page.locator('#document-type').selectOption('passport');
     assert.equal(await page.locator('#id-back-field').isVisible(), false);
     assert.equal(await page.locator('#id-back').isDisabled(), true);
     await page.locator('button[type=reset]').click();
-    await page.waitForFunction(() => document.querySelector('#document-type').value === 'identity_card');
+    await page.waitForFunction(() => document.querySelector('#document-type').value === 'identity_card' && !document.querySelector('#id-back-field').hidden);
     assert.equal(await page.locator('#id-back-field').isVisible(), true);
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'Mobile overflow at ' + width);
     }
     enabled = false; required = false;
-    await page.goto('https://ehuli.test/owner/register.html');
+    await page.goto('https://ehuli.test/php/owner-register.php');
     await page.waitForFunction(() => !document.querySelector('#register-submit').disabled);
     assert.equal(await page.locator('#id-upload-fields').isVisible(), false);
     assert.match(await page.locator('#id-service-status').innerText(), /manual review/);
     required = true;
-    await page.goto('https://ehuli.test/owner/register.html');
+    await page.goto('https://ehuli.test/php/owner-register.php');
     await page.waitForFunction(() => document.querySelector('#id-service-status').textContent.includes('Contact the administrator'));
     assert.equal(await page.locator('#register-submit').isDisabled(), true);
     assert.deepEqual(errors, []);

@@ -176,7 +176,7 @@ try {
         unset($vehicle);
         audit($accounts[0]['id'], 'LOAD_REGIONAL_DATA', 'users', 'Enrolled six provincial accounts, six registered vehicles, eighteen traffic citations, and six violation categories.');
 
-        $base = 'http://localhost/' . rawurlencode(basename(dirname(__DIR__))) . '/';
+        $base = 'http://localhost/' . rawurlencode(basename(dirname(__DIR__))) . '/php/ehuli.php';
         $lines = ['# eHuli Account Credentials & Provincial Records', '', 'Created: ' . $now->format('Y-m-d H:i:s') . ' Asia/Manila', '', 'Sign in: ' . $base, '', 'Select **Administrator** for the system administrator, **LTO / PNP Personnel** with the matching agency for enforcement officers, and **Vehicle Owner** for registered drivers. Passwords are case sensitive. Sign in using username, email, officer badge ID, or driver\'s license number.', '', '## Account logins', '', '| Role / Portal | Full name | Username | Email | Password | License / Badge ID |', '| --- | --- | --- | --- | --- | --- |'];
         foreach ($accounts as $account) {
             $lines[] = '| ' . implode(' | ', [$account['portal'], $account['name'], $account['username'], $account['email'], $account['password'], $account['license'] ?? $account['badge'] ?? '-']) . ' |';

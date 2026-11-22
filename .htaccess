@@ -1,3 +1,4 @@
+DirectoryIndex index.php ehuli.php
 Options -Indexes
 <FilesMatch "^(ehuli\.md|IDENTITY_VERIFICATION\.md|package(-lock)?\.json|composer\.(json|lock))$">
     Require all denied

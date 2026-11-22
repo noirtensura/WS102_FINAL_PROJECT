@@ -58,7 +58,10 @@
     camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
     scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="4" y1="12" x2="20" y2="12"/>',
     sun:'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
-    moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    copy:'<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    'external-link':'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+    refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'
   };
   EH.icon = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
   const I = EH.icon;
@@ -75,13 +78,63 @@
   EH.fmtDate = s => { if (!s || s === '—') return '—'; const d = toDate(s); return isNaN(d) ? s : `${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; };
   EH.fmtTime = s => { const d = toDate(s); if (isNaN(d)) return ''; let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}`; };
   EH.fmtDT = s => (!s || s === '—') ? '—' : `${EH.fmtDate(s)} · ${EH.fmtTime(s)}`;
+  EH.relTime = s => {
+    if (!s || s === '—') return '—';
+    const d = toDate(s); if (isNaN(d)) return s;
+    const diff = Math.round((Date.now() - d.getTime()) / 1000);
+    if (diff < 60 && diff >= -60) return 'Just now';
+    if (diff > 0 && diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff > 0 && diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    if (diff > 0 && diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+    return EH.fmtDate(s);
+  };
+  EH.copy = async (text, label = 'Text') => {
+    const value = String(text ?? '');
+    if (!value) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+      else throw new Error('fallback');
+      EH.toast(`${label} copied`);
+    } catch (_) {
+      const area = document.createElement('textarea');
+      area.value = value; area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(area); area.select();
+      try { document.execCommand('copy'); EH.toast(`${label} copied`); }
+      catch (__) { EH.toast('Unable to copy automatically.', 'warn'); }
+      finally { area.remove(); }
+    }
+  };
+  EH.daysUntil = s => {
+    if (!s) return null;
+    const d = toDate(String(s).length <= 10 ? s + 'T23:59:59' : s);
+    if (isNaN(d)) return null;
+    return Math.ceil((d.getTime() - Date.now()) / 86400000);
+  };
+  EH.caseStepper = status => {
+    const steps = [
+      { key: 'Pending', label: 'Recorded' },
+      { key: 'Review', label: status === 'Forwarded' ? 'Forwarded' : 'Under Review' },
+      { key: 'Settled', label: 'Settled' }
+    ];
+    const activeIdx = status === 'Settled' ? 2 : (status === 'Under Review' || status === 'Forwarded') ? 1 : 0;
+    return `<ol class="case-stepper" aria-label="Case progress">${steps.map((step, i) => {
+      const state = i < activeIdx || (status === 'Settled' && i === 2) ? 'done' : i === activeIdx ? 'current' : 'todo';
+      return `<li class="cs-step cs-${state}"><span class="cs-dot">${state === 'done' ? I('check', 'sm') : i + 1}</span><span class="cs-lbl">${esc(step.label)}</span></li>`;
+    }).join('')}</ol>`;
+  };
   EH.monthKey = s => s.slice(0, 7);
   EH.initials = n => String(n).replace(/^(PO\d|PCpl|PSSg)\s/, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   EH.debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   EH.root = '../';
   let memoryTheme = 'dark';
-  EH.getTheme = () => { try { return localStorage.getItem('ehuli.theme') === 'light' ? 'light' : memoryTheme; } catch (_) { return memoryTheme; } };
+  EH.getTheme = () => {
+    try {
+      const saved = localStorage.getItem('ehuli.theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+      return memoryTheme;
+    } catch (_) { return memoryTheme; }
+  };
   EH.syncThemeUI = () => {
     const theme = EH.getTheme();
     document.documentElement.dataset.theme = theme;
@@ -127,14 +180,125 @@
     : a === 'PNP'
     ? `<span class="tag tag-pnp"><img src="${EH.agencyImg('PNP')}" alt="" class="tag-logo">PNP</span>`
     : `<span class="tag tag-adm">${esc(a)}</span>`;
-  EH.plate = (v, sm) => `<span class="plate ${sm ? 'sm' : ''}"><b>${esc(v.plate || v.conduction)}</b><small>${v.plate ? 'Antique' : 'Conduction'}</small></span>`;
+  EH.plate = (v, sm) => {
+    const code = v.plate || v.conduction || v.mv || 'N/A';
+    const sub = v.plate ? 'Antique' : 'Conduction';
+    if (sm) return `<span class="plate sm"><b>${esc(code)}</b><small>${sub}</small></span>`;
+    return `<span class="plate"><span class="plate-head" aria-hidden="true"><span>PHILIPPINES</span><span>${v.plate ? 'REGION VI' : 'TEMP'}</span></span><b>${esc(code)}</b><small>${sub}</small></span>`;
+  };
   EH.pageHead = (t, s, actions = '') => `<div class="page-head"><div><h1>${esc(t)}</h1>${s ? `<p>${esc(s)}</p>` : ''}</div><div class="row wrap no-print">${actions}</div></div>`;
-  EH.statCard = ({ label, value, icon, tone = 'acc', delta }) => `<div class="card stat tone-${tone}"><div class="ico tone-${tone}">${I(icon)}</div>${delta ? `<span class="d tone-${tone}">${delta}</span>` : ''}<div class="v" data-count="${value}">${value}</div><div class="l">${label}</div></div>`;
-  EH.countUp = root => EH.$$('[data-count]', root).forEach(el => {
-    const end = +el.dataset.count; if (isNaN(end) || end === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  });
+  EH.statCard = ({ label, value, icon, tone = 'acc', delta, href, sub }) => {
+    const body = `<div class="stat-top"><div class="ico tone-${tone}">${I(icon)}</div>${delta ? `<span class="d tone-${tone}">${esc(delta)}</span>` : href ? `<span class="stat-arrow" aria-hidden="true">${I('arrow-right', 'sm')}</span>` : ''}</div><div class="v" data-count="${value}">${value}</div><div class="l">${label}</div>${sub ? `<div class="stat-sub">${esc(sub)}</div>` : ''}<div class="stat-meter" aria-hidden="true"><i data-meter-bar></i></div>`;
+    return href ? `<a class="card stat stat-link stat-anim tone-${tone}" href="${esc(href)}">${body}</a>` : `<div class="card stat stat-anim tone-${tone}">${body}</div>`;
+  };
+  EH.countUp = root => {
+    if (!root) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Assign stagger indexes and normalized progress fills per KPI card grid
+    EH.$$('.grid', root).forEach(grid => {
+      const cards = EH.$$(':scope > .stat', grid);
+      if (!cards.length) return;
+      const vals = cards.map(c => Number(EH.$('[data-count]', c)?.dataset.count) || 0);
+      const maxVal = Math.max(1, ...vals);
+      cards.forEach((card, idx) => {
+        card.style.setProperty('--stat-i', idx);
+        const bar = EH.$('[data-meter-bar]', card);
+        if (bar) {
+          const v = vals[idx];
+          const pct = v > 0 ? Math.max(24, Math.min(100, Math.round((v / maxVal) * 100))) : 14;
+          bar.style.setProperty('--meter', pct + '%');
+        }
+      });
+    });
+
+    // Interactive Donut cross-highlighting (hover + keyboard focus)
+    EH.$$('.donut-wrap', root).forEach(wrap => {
+      if (wrap.dataset.interactiveBound) return;
+      wrap.dataset.interactiveBound = '1';
+      const centerNum = EH.$('.donut .c b', wrap);
+      const centerLbl = EH.$('.donut .c small', wrap);
+      const totalVal = centerNum ? centerNum.dataset.total || centerNum.textContent : '';
+      const baseLbl = centerLbl ? centerLbl.dataset.centerLbl || centerLbl.textContent : '';
+      const segs = EH.$$('.donut-seg', wrap);
+      const rows = EH.$$('.legend-row', wrap);
+      const activate = idx => {
+        wrap.classList.add('has-focus');
+        segs.forEach(s => s.classList.toggle('is-active', Number(s.dataset.segIdx) === idx));
+        rows.forEach(r => r.classList.toggle('is-active', Number(r.dataset.segIdx) === idx));
+        const activeRow = rows.find(r => Number(r.dataset.segIdx) === idx);
+        if (activeRow && centerNum && centerLbl) {
+          centerNum.textContent = activeRow.dataset.segVal;
+          centerLbl.textContent = `${activeRow.dataset.segLabel} (${activeRow.dataset.segPct}%)`;
+        }
+      };
+      const reset = () => {
+        wrap.classList.remove('has-focus');
+        segs.forEach(s => s.classList.remove('is-active'));
+        rows.forEach(r => r.classList.remove('is-active'));
+        if (centerNum && centerLbl) {
+          centerNum.textContent = totalVal;
+          centerLbl.textContent = baseLbl;
+        }
+      };
+      rows.forEach(row => {
+        const idx = Number(row.dataset.segIdx);
+        row.addEventListener('mouseenter', () => activate(idx));
+        row.addEventListener('focus', () => activate(idx));
+        row.addEventListener('mouseleave', reset);
+        row.addEventListener('blur', reset);
+      });
+      segs.forEach(seg => {
+        const idx = Number(seg.dataset.segIdx);
+        seg.addEventListener('mouseenter', () => activate(idx));
+        seg.addEventListener('mouseleave', reset);
+      });
+    });
+
+    const animTargets = EH.$$('.stat, .bars, .hbar, .donut-wrap', root);
+    if (reduced) {
+      EH.$$('[data-count]', root).forEach(el => {
+        const end = Number(el.dataset.count);
+        if (!isNaN(end)) el.textContent = end >= 1000 ? end.toLocaleString() : String(end);
+      });
+      animTargets.forEach(el => el.classList.add('is-animated'));
+      return;
+    }
+
+    // Double-rAF guarantees initial un-animated CSS state paints before transitions start
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      animTargets.forEach(el => el.classList.add('is-animated'));
+    }));
+
+    // Smooth staggered easeOutExpo numeric count-up across all KPIs & chart counters
+    const counters = EH.$$('[data-count]', root);
+    counters.forEach((el, idx) => {
+      const end = Number(el.dataset.count);
+      if (isNaN(end)) return;
+      if (end === 0) { el.textContent = '0'; return; }
+      const delay = Math.min(idx * 55, 420);
+      const duration = Math.min(1050, Math.max(620, 560 + Math.log10(end + 1) * 180));
+      el.textContent = '0';
+      const startAt = performance.now() + delay;
+      const fmt = n => (n >= 1000 ? n.toLocaleString() : String(n));
+      const tick = now => {
+        if (!el.isConnected) return;
+        if (now < startAt) { requestAnimationFrame(tick); return; }
+        const p = Math.min(1, (now - startAt) / duration);
+        const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
+        const cur = Math.round(end * eased);
+        el.textContent = fmt(cur);
+        if (p < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = fmt(end);
+          el.classList.add('stat-settled');
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+  EH.animateStats = EH.countUp;
   EH.empty = (t = 'Nothing to show', s = '') => `<div class="empty">${I('search')}<div><b>${esc(t)}</b></div><div>${esc(s)}</div></div>`;
 
   /* ---------- toast ---------- */
@@ -146,9 +310,10 @@
 
   /* ---------- modal ---------- */
   let modalId = 0;
-  EH.modal = ({ title, html = '', size = '', buttons = [], onMount }) => {
+  EH.modal = ({ title, html = '', size = '', buttons = [], onMount, centered }) => {
     const previousFocus = document.activeElement, titleId = 'modal-title-' + ++modalId;
-    const ov = EH.el(`<div class="ov"><div class="modal ${size}" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"><div class="modal-h"><h3 id="${titleId}">${esc(title)}</h3><button class="btn btn-g icon" data-x aria-label="Close">${I('x')}</button></div><div class="modal-b" tabindex="0" role="region" aria-labelledby="${titleId}">${html}</div>${buttons.length ? '<div class="modal-f"></div>' : ''}</div></div>`);
+    const isCentered = centered ?? /\b(sm|confirm-modal)\b/.test(size);
+    const ov = EH.el(`<div class="ov${isCentered ? ' ov-center' : ''}"><div class="modal ${size}" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"><div class="modal-h"><h3 id="${titleId}">${esc(title)}</h3><button class="btn btn-g icon" data-x aria-label="Close">${I('x')}</button></div><div class="modal-b" tabindex="0" role="region" aria-labelledby="${titleId}">${html}</div>${buttons.length ? '<div class="modal-f"></div>' : ''}</div></div>`);
     let closed = false;
     const close = () => {
       if (closed) return;
@@ -193,25 +358,60 @@
     EH.$('[data-x]', ov).focus({ preventScroll: true });
     return { close, el: ov };
   };
-  EH.confirm = (title, msg, onOk, label = 'Confirm', cls = 'btn-p') => EH.modal({ title, size: 'sm', html: `<p class="muted">${msg}</p>`, buttons: [{ label: 'Cancel' }, { label, cls, onClick: () => onOk() }] });
+  EH.confirm = (title, msg, onOk, label = 'Confirm', cls = 'btn-p', cancelLabel = 'Cancel') => EH.modal({
+    title, size: 'sm confirm-modal', centered: true,
+    html: `<p class="confirm-copy">${msg}</p>`,
+    buttons: [{ label: cancelLabel, cls: 'btn-g' }, { label, cls, onClick: () => onOk() }]
+  });
 
   /* ---------- charts ---------- */
-  EH.bars = items => { if (!items.some(i => i.value > 0)) return EH.empty('No activity to display', 'Monthly totals will appear when records are available.'); const max = Math.max(1, ...items.map(i => i.value)); return `<div class="bars">${items.map((i, k) => `<div class="bc"><div class="bar" style="height:${Math.max(3, i.value / max * 100)}%;animation-delay:${k * 70}ms"><em>${i.value}</em></div><span>${esc(i.label)}</span></div>`).join('')}</div>`; };
-  EH.hbars = items => { const max = Math.max(1, ...items.map(i => i.value)); return items.map((i, k) => `<div class="hbar"><span>${esc(i.label)}</span><b>${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="width:${i.value / max * 100}%;animation-delay:${k * 60}ms"></i></div></div>`).join(''); };
+  EH.bars = items => {
+    if (!items.some(i => i.value > 0)) return EH.empty('No activity to display', 'Monthly totals will appear when records are available.');
+    const max = Math.max(1, ...items.map(i => i.value));
+    const total = Math.max(1, items.reduce((a, i) => a + i.value, 0));
+    return `<div class="bars">${items.map((i, k) => {
+      const h = i.value > 0 ? Math.max(8, Math.round((i.value / max) * 100)) : 3;
+      const pct = Math.round((i.value / total) * 100);
+      return `<div class="bc" style="--bar-i:${k}" title="${esc(i.label)}: ${i.value} (${pct}%)"><div class="bar-track"><div class="bar ${i.value === 0 ? 'is-zero' : ''}" style="--bar-h:${h}%;height:${h}%;--bar-delay:${k * 80}ms"><em data-count="${i.value}">${i.value}</em></div></div><span>${esc(i.label)}</span></div>`;
+    }).join('')}</div>`;
+  };
+  EH.hbars = items => {
+    if (!items || !items.length) return '';
+    const max = Math.max(1, ...items.map(i => i.value));
+    const total = Math.max(1, items.reduce((a, i) => a + i.value, 0));
+    return items.map((i, k) => {
+      const w = Math.max(i.value > 0 ? 4 : 0, (i.value / max) * 100);
+      const pct = Math.round((i.value / total) * 100);
+      return `<div class="hbar" style="--hbar-i:${k}"><span>${esc(i.label)}</span><b data-count="${i.value}" title="${pct}% of total">${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="width:${w.toFixed(1)}%;--hbar-delay:${k * 75}ms"></i></div></div>`;
+    }).join('');
+  };
   EH.donut = (items, centerLabel = 'Total') => {
-    const total = items.reduce((a, i) => a + i.value, 0); const divisor = total || 1; const R = 56, C = 2 * Math.PI * R; let off = 0;
-    const segs = items.map(i => { const len = i.value / divisor * C; const s = `<circle cx="75" cy="75" r="${R}" fill="none" stroke="${i.color}" stroke-width="20" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" />`; off += len; return s; }).join('');
-    return `<div class="donut-wrap"><div class="donut"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--line)" stroke-width="20"/>${segs}</svg><div class="c"><b>${total}</b><small>${centerLabel}</small></div></div>
-      <div class="legend">${items.map(i => `<div><i style="background:${i.color}"></i>${esc(i.label)}<b>${i.value}</b></div>`).join('')}</div></div>`;
+    const total = items.reduce((a, i) => a + i.value, 0);
+    const divisor = total || 1;
+    const R = 56, C = 2 * Math.PI * R;
+    let off = 0;
+    const segs = items.map((i, idx) => {
+      const len = (i.value / divisor) * C;
+      const pct = total ? Math.round((i.value / total) * 100) : 0;
+      const seg = `<circle class="donut-seg" data-seg-idx="${idx}" cx="75" cy="75" r="${R}" fill="none" stroke="${i.color}" stroke-width="20" stroke-linecap="butt" style="--seg-len:${len.toFixed(2)};--seg-circ:${C.toFixed(2)};--seg-off:${(-off).toFixed(2)};--seg-delay:${idx * 120}ms" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" />`;
+      off += len;
+      return seg;
+    }).join('');
+    return `<div class="donut-wrap"><div class="donut"><svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--line)" stroke-width="20"/>${segs}</svg><div class="c"><b data-count="${total}" data-total="${total}">${total}</b><small data-center-lbl="${esc(centerLabel)}">${esc(centerLabel)}</small></div></div>
+      <div class="legend">${items.map((i, idx) => {
+        const pct = total ? Math.round((i.value / total) * 100) : 0;
+        return `<button type="button" class="legend-row" data-seg-idx="${idx}" data-seg-label="${esc(i.label)}" data-seg-val="${i.value}" data-seg-pct="${pct}"><i style="background:${i.color}"></i><span class="legend-lbl">${esc(i.label)}</span><b data-count="${i.value}">${i.value}</b><span class="legend-pct">${pct}%</span></button>`;
+      }).join('')}</div></div>`;
   };
 
   /* ---------- data table ---------- */
   EH.table = (host, cfg) => {
-    const st = { q:'', page:1, sort:null, dir:1, f:{} }; const size = cfg.pageSize || 8;
-    host.innerHTML = `<div class="tbl-card"><div class="tbl-bar">${cfg.search === false ? '' : `<div class="iwrap">${I('search')}<input class="input" type="search" placeholder="${cfg.placeholder || 'Search…'}" aria-label="Search"></div>`}
-      ${(cfg.filters || []).map((f, i) => `<select class="select" data-f="${i}" aria-label="${f.label}"><option value="">${f.label}: All</option>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select>`).join('')}
+    const st = { q: cfg.initialQuery || '', page: 1, sort: null, dir: 1, f: { ...(cfg.initialFilters || {}) } }; const size = cfg.pageSize || 8;
+    host.innerHTML = `<div class="tbl-card"><div class="tbl-bar">${cfg.search === false ? '' : `<div class="iwrap">${I('search')}<input class="input" type="search" value="${esc(st.q)}" placeholder="${cfg.placeholder || 'Search…'}" aria-label="Search"></div>`}
+      ${(cfg.filters || []).map((f, i) => `<select class="select" data-f="${i}" aria-label="${f.label}"><option value="">${f.label}: All</option>${f.options.map(o => `<option ${st.f[i] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`).join('')}
+      <button type="button" class="btn btn-g sm tbl-clear" hidden>${I('x', 'sm')} Clear</button>
       <span class="grow"></span>${cfg.toolbar || ''}</div><div class="tbl-wrap"><table class="tbl"><thead><tr>${cfg.columns.map((c, i) => `<th class="${c.sort ? 'sortable' : ''}" data-s="${i}" ${c.sort ? 'tabindex="0" aria-sort="none"' : ''} style="${c.w ? 'width:' + c.w : ''}">${c.label}</th>`).join('')}</tr></thead><tbody></tbody></table></div><div class="tbl-foot"><span></span><div class="pager"></div></div></div>`;
-    const body = EH.$('tbody', host), info = EH.$('.tbl-foot span', host), pager = EH.$('.pager', host);
+    const body = EH.$('tbody', host), info = EH.$('.tbl-foot span', host), pager = EH.$('.pager', host), clearBtn = EH.$('.tbl-clear', host);
     const data = () => {
       let r = (typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows).slice();
       if (st.q) r = r.filter(x => cfg.text(x).toLowerCase().includes(st.q));
@@ -220,28 +420,52 @@
       return r;
     };
     const draw = () => {
+      const hasActiveFilters = !!(st.q || Object.values(st.f).some(Boolean));
+      if (clearBtn) clearBtn.hidden = !hasActiveFilters;
       const r = data(), pages = Math.max(1, Math.ceil(r.length / size)); st.page = Math.min(st.page, pages);
       const slice = r.slice((st.page - 1) * size, st.page * size);
-      body.innerHTML = slice.length ? slice.map(row => `<tr class="${cfg.rowClass ? cfg.rowClass(row) : ''}" ${cfg.rowAttr ? cfg.rowAttr(row) : ''}>${cfg.columns.map(c => `<td class="${c.cls || ''}" data-label="${esc(c.label)}">${c.render(row)}</td>`).join('')}</tr>`).join('') : `<tr class="empty-row"><td colspan="${cfg.columns.length}">${EH.empty(cfg.empty || 'No records found', st.q || Object.values(st.f).some(Boolean) ? 'Try adjusting your search or filters.' : (cfg.emptyHint || 'Records will appear here when they are available.'))}</td></tr>`;
+      body.innerHTML = slice.length ? slice.map(row => `<tr class="${cfg.rowClass ? cfg.rowClass(row) : ''}" ${cfg.rowAttr ? cfg.rowAttr(row) : ''}>${cfg.columns.map(c => `<td class="${c.cls || ''}" data-label="${esc(c.label)}">${c.render(row)}</td>`).join('')}</tr>`).join('') : `<tr class="empty-row"><td colspan="${cfg.columns.length}">${EH.empty(cfg.empty || 'No records found', hasActiveFilters ? 'Try adjusting your search or filters.' : (cfg.emptyHint || 'Records will appear here when they are available.'))}</td></tr>`;
       info.textContent = r.length ? `Showing ${(st.page - 1) * size + 1}–${(st.page - 1) * size + slice.length} of ${r.length}` : '0 results';
       let b = `<button ${st.page === 1 ? 'disabled' : ''} data-p="${st.page - 1}" aria-label="Previous">${I('chevron-left', 'sm')}</button>`;
       for (let p = 1; p <= pages; p++) if (pages <= 6 || Math.abs(p - st.page) <= 1 || p === 1 || p === pages) b += `<button class="${p === st.page ? 'on' : ''}" data-p="${p}">${p}</button>`; else if (Math.abs(p - st.page) === 2) b += '<button disabled>…</button>';
       pager.innerHTML = b + `<button ${st.page === pages ? 'disabled' : ''} data-p="${st.page + 1}" aria-label="Next">${I('chevron-right', 'sm')}</button>`;
       if (cfg.onDraw) cfg.onDraw(host);
     };
-    const q = EH.$('input[type=search]', host); if (q) q.oninput = EH.debounce(e => { st.q = e.target.value.trim().toLowerCase(); st.page = 1; draw(); }, 120);
+    const clearFilters = () => {
+      st.q = ''; st.f = {}; st.page = 1;
+      if (q) q.value = '';
+      EH.$$('select[data-f]', host).forEach(s => { s.value = ''; });
+      draw();
+    };
+    const setFilter = (index, value) => {
+      st.f[index] = value || ''; st.page = 1;
+      const sel = EH.$(`select[data-f="${index}"]`, host);
+      if (sel) sel.value = value || '';
+      draw();
+    };
+    const q = EH.$('input[type=search]', host);
+    if (q) {
+      q.oninput = EH.debounce(e => { st.q = e.target.value.trim().toLowerCase(); st.page = 1; draw(); }, 120);
+      q.onkeydown = e => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = ''; st.q = ''; st.page = 1; draw(); } };
+    }
     EH.$$('select[data-f]', host).forEach(s => s.onchange = e => { st.f[s.dataset.f] = e.target.value; st.page = 1; draw(); });
+    if (clearBtn) clearBtn.onclick = clearFilters;
     pager.onclick = e => { const b = e.target.closest('button[data-p]'); if (b && !b.disabled) { st.page = +b.dataset.p; draw(); } };
     EH.$('thead', host).onclick = e => { const th = e.target.closest('th.sortable'); if (!th) return; const i = +th.dataset.s; st.dir = st.sort === i ? -st.dir : 1; st.sort = i; EH.$$('th.sortable', host).forEach(h => h.setAttribute('aria-sort', h === th ? (st.dir === 1 ? 'ascending' : 'descending') : 'none')); draw(); };
     EH.$('thead', host).onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('th.sortable')) { e.preventDefault(); e.target.click(); } };
-    draw(); return { refresh: draw, rows: data };
+    draw(); return { refresh: draw, rows: data, setFilter, clearFilters };
   };
 
+  EH.confirmLogout = () => EH.confirm('Sign out of eHuli?', 'You will be signed out of your current session and returned to the sign-in screen.', EH.logout, 'Sign out', 'btn-d', 'Stay signed in');
+
   /* ---------- account profile ---------- */
-  EH.defaultProfileView = () => ({
+  EH.defaultProfileView = role => ({
     title: 'Profile & Security',
     render(root, ctx) {
       const u = EH.user, minimum = EH.data.settings.minPassword || 10;
+      const ownerControls = (role || u.role) === 'owner'
+        ? `<div class="divider"></div><div class="profile-owner-actions"><button type="button" class="sb-theme-btn" id="profile-theme-btn" data-theme-toggle="sb"></button><button type="button" class="btn btn-d block profile-signout-btn" id="profile-logout">${I('log-out', 'sm')} Sign out</button></div>`
+        : '';
       root.innerHTML = EH.pageHead('Profile & Security', 'Manage your contact details and account password.') + `
         <div class="grid g-main"><div class="col" style="gap:18px">
           <div class="card"><div class="card-h"><h2 class="form-section-title">Contact details</h2></div><form class="card-b form-grid" id="contact-form">
@@ -250,13 +474,26 @@
             <div class="full field-error" id="contact-error" role="alert"></div><div class="full"><button class="btn btn-p" type="submit">Save contact details</button></div></form></div>
           <div class="card"><div class="card-h"><h2 class="form-section-title">Change password</h2></div><form class="card-b form-grid" id="password-form">
             <p class="hint full">Use at least ${minimum} characters, including uppercase and lowercase letters, a number, and a symbol. Changing your password signs out other sessions.</p>
-            <div class="field full"><label for="current-password">Current password *</label><input class="input" type="password" id="current-password" autocomplete="current-password" required></div>
-            <div class="field"><label for="new-password">New password *</label><input class="input" type="password" id="new-password" autocomplete="new-password" minlength="${minimum}" maxlength="72" required></div>
-            <div class="field"><label for="confirm-password">Confirm new password *</label><input class="input" type="password" id="confirm-password" autocomplete="new-password" minlength="${minimum}" maxlength="72" required></div>
+            <div class="field full"><label for="current-password">Current password *</label><div class="pw-wrap"><input class="input" type="password" id="current-password" autocomplete="current-password" required><button type="button" class="eye" aria-label="Show password">${I('eye', 'sm')}</button></div></div>
+            <div class="field"><label for="new-password">New password *</label><div class="pw-wrap"><input class="input" type="password" id="new-password" autocomplete="new-password" minlength="${minimum}" maxlength="72" required><button type="button" class="eye" aria-label="Show password">${I('eye', 'sm')}</button></div></div>
+            <div class="field"><label for="confirm-password">Confirm new password *</label><div class="pw-wrap"><input class="input" type="password" id="confirm-password" autocomplete="new-password" minlength="${minimum}" maxlength="72" required><button type="button" class="eye" aria-label="Show password">${I('eye', 'sm')}</button></div></div>
+            <div class="full" id="profile-pw-meter"></div>
             <div class="full field-error" id="password-error" role="alert"></div><div class="full"><button class="btn btn-p" type="submit">Update password</button></div></form></div>
         </div><div class="card card-b account-summary"><div class="ucell"><div class="avatar lg">${esc(EH.initials(u.name))}</div><div><h2 class="form-section-title">${esc(u.name)}</h2><p class="muted">${esc(u.username)}</p></div></div><div class="divider"></div>
           <dl class="kv"><dt>Account type</dt><dd>${esc(EH.GROUP_LABEL[u.group] || u.role)}</dd><dt>Status</dt><dd>${EH.badge(u.status)}</dd>${u.role === 'owner' ? `<dt>Verification</dt><dd>${EH.badge(u.verification)}</dd><dt>License number</dt><dd>${esc(u.license || 'Not provided')}</dd>` : ''}<dt>Member since</dt><dd>${EH.fmtDate(u.created)}</dd><dt>Last sign-in</dt><dd>${EH.fmtDT(u.lastLogin)}</dd></dl>
+          ${ownerControls}
           <p class="hint" style="margin-top:18px">Contact an administrator to correct verified identity or role details.</p></div></div>`;
+      EH.pwToggle(root);
+      EH.syncThemeUI();
+      const profileThemeBtn = EH.$('#profile-theme-btn', root);
+      if (profileThemeBtn) profileThemeBtn.onclick = () => EH.toggleTheme();
+      const profileLogoutBtn = EH.$('#profile-logout', root);
+      if (profileLogoutBtn) profileLogoutBtn.onclick = EH.confirmLogout;
+      const resetMeter = EH.bindPasswordStrength(EH.$('#new-password', root), {
+        host: EH.$('#profile-pw-meter', root),
+        confirm: EH.$('#confirm-password', root),
+        minLength: minimum
+      });
       EH.$('#contact-form', root).onsubmit = async e => {
         e.preventDefault(); const button = EH.$('button[type=submit]', e.target), error = EH.$('#contact-error', root);
         error.textContent = ''; button.disabled = true;
@@ -273,23 +510,223 @@
         button.disabled = true;
         try {
           await EH.api('password', { method: 'POST', body: { currentPassword: EH.$('#current-password', root).value, newPassword, confirmPassword } });
-          await EH.loadSession(); EH.toast('Password updated'); e.target.reset();
+          await EH.loadSession(); EH.toast('Password updated'); e.target.reset(); resetMeter();
         } catch (err) { error.textContent = err.message; } finally { button.disabled = false; }
       };
     }
   });
 
+  /* ---------- dedicated full-screen notifications view ---------- */
+  EH.defaultNotificationsView = ({ role, getNotifications, readIds, getBackRoute, syncBell, syncPills }) => {
+    let activeFilter = 'all';
+    const subtitles = {
+      admin: 'Pending account verifications, unlinked vehicles, and security alerts.',
+      personnel: 'Pending citations, forwarded cases, and repeat-vehicle alerts in your agency scope.',
+      owner: 'Unsettled citations, registration reminders, and case resolution updates.'
+    };
+    return {
+      title: 'Notifications',
+      render(root, ctx) {
+        const subtitle = subtitles[role] || 'Live updates and pending actions for your account.';
+        let currentItems = [];
+        root.innerHTML = `<section class="notif-screen" aria-label="Notifications">
+          <div class="notif-head">
+            <div class="notif-head-left">
+              <button type="button" class="btn btn-g sm notif-back-btn" id="notif-back" aria-label="Back to previous page">${I('arrow-left', 'sm')}<span class="notif-back-lbl">Back</span></button>
+              <div class="notif-head-copy">
+                <div class="notif-title-row">
+                  <h1>Notifications</h1>
+                  <span class="notif-count-pill" id="notif-total-pill"></span>
+                </div>
+                <p class="notif-sub-desktop">${esc(subtitle)}</p>
+              </div>
+            </div>
+            <div class="notif-head-actions">
+              <button type="button" class="btn btn-g sm notif-mark-desktop" id="notif-mark-all">${I('check', 'sm')}<span>Mark all read</span></button>
+              <button type="button" class="btn btn-s sm notif-refresh-btn" id="notif-refresh" aria-label="Refresh notifications">${I('refresh', 'sm')}<span class="notif-refresh-lbl">Refresh</span></button>
+            </div>
+          </div>
+          <div class="notif-body-wrap">
+            <p class="notif-sub-mobile">${esc(subtitle)}</p>
+            <div class="notif-toolbar">
+              <div class="notif-filters" role="group" aria-label="Filter notifications">
+                <button type="button" class="chip" data-nfilter="all">All <span class="notif-chip-n" data-ncount="all">0</span></button>
+                <button type="button" class="chip" data-nfilter="action">Action needed <span class="notif-chip-n" data-ncount="action">0</span></button>
+                <button type="button" class="chip" data-nfilter="updates">Updates <span class="notif-chip-n" data-ncount="updates">0</span></button>
+              </div>
+              <div class="notif-meta-bar">
+                <span class="notif-unread-summary" id="notif-unread-summary"></span>
+                <button type="button" class="notif-mobile-mark-all" id="notif-mark-all-mobile">Mark all read</button>
+              </div>
+            </div>
+            <div class="notif-list" id="notif-list"></div>
+          </div>
+        </section>`;
+
+        const listEl = EH.$('#notif-list', root);
+        const totalPill = EH.$('#notif-total-pill', root);
+        const unreadSummary = EH.$('#notif-unread-summary', root);
+        const markBtnDesktop = EH.$('#notif-mark-all', root);
+        const markBtnMobile = EH.$('#notif-mark-all-mobile', root);
+        const refreshBtn = EH.$('#notif-refresh', root);
+
+        const draw = () => {
+          currentItems = getNotifications();
+          const actionItems = currentItems.filter(i => i.category === 'Action needed');
+          const updateItems = currentItems.filter(i => i.category !== 'Action needed');
+          const unreadCount = currentItems.filter(i => !readIds.has(i.id)).length;
+          const visible = activeFilter === 'action' ? actionItems : activeFilter === 'updates' ? updateItems : currentItems;
+
+          if (totalPill) {
+            totalPill.textContent = currentItems.length ? String(currentItems.length) : '0';
+            totalPill.classList.toggle('has-unread', unreadCount > 0);
+          }
+          const cAll = EH.$('[data-ncount="all"]', root), cAct = EH.$('[data-ncount="action"]', root), cUpd = EH.$('[data-ncount="updates"]', root);
+          if (cAll) cAll.textContent = String(currentItems.length);
+          if (cAct) cAct.textContent = String(actionItems.length);
+          if (cUpd) cUpd.textContent = String(updateItems.length);
+
+          EH.$$('[data-nfilter]', root).forEach(btn => {
+            const on = btn.dataset.nfilter === activeFilter;
+            btn.classList.toggle('on', on);
+            btn.setAttribute('aria-pressed', String(on));
+          });
+
+          if (unreadSummary) {
+            unreadSummary.textContent = !currentItems.length
+              ? 'No active alerts'
+              : unreadCount
+              ? `${unreadCount} unread of ${currentItems.length}`
+              : `All ${currentItems.length} read`;
+          }
+          if (markBtnDesktop) markBtnDesktop.disabled = unreadCount === 0;
+          if (markBtnMobile) markBtnMobile.hidden = unreadCount === 0;
+
+          if (!visible.length) {
+            listEl.innerHTML = `<div class="card notif-empty">
+              <div class="notif-empty-ico tone-${currentItems.length ? 'info' : 'ok'}">${I(currentItems.length ? 'bell' : 'check-circle')}</div>
+              <h2>${currentItems.length ? 'No notifications in this filter' : 'All caught up'}</h2>
+              <p>${currentItems.length ? 'Switch back to All notifications to review your other updates.' : 'Pending actions, case updates, and account alerts will appear here.'}</p>
+              ${currentItems.length ? '<button type="button" class="btn btn-s sm" id="notif-reset-filter">Show all notifications</button>' : ''}
+            </div>`;
+            const resetBtn = EH.$('#notif-reset-filter', listEl);
+            if (resetBtn) resetBtn.onclick = () => { activeFilter = 'all'; draw(); };
+            return;
+          }
+
+          listEl.innerHTML = visible.map(item => {
+            const idx = currentItems.indexOf(item);
+            const unread = !readIds.has(item.id);
+            const btnCls = item.tone === 'bad' || item.tone === 'warn' ? 'btn-s' : 'btn-g';
+            return `<article class="notif-card tone-${esc(item.tone)} ${unread ? 'is-unread' : 'is-read'}" data-notif-card="${idx}">
+              <div class="notif-card-ico ico tone-${esc(item.tone)}">${I(item.icon)}</div>
+              <div class="notif-card-main">
+                <div class="notif-card-meta">
+                  ${EH.badge(item.category, item.tone)}
+                  ${unread ? '<span class="notif-unread-tag"><span class="notif-unread-dot" aria-hidden="true"></span>New</span>' : '<span class="notif-read-tag">Read</span>'}
+                  ${item.time ? `<span class="notif-time">${esc(item.time)}</span>` : ''}
+                </div>
+                <h2 class="notif-card-title">${esc(item.title)}</h2>
+                ${item.desc ? `<p class="notif-card-desc">${esc(item.desc)}</p>` : ''}
+              </div>
+              <div class="notif-card-act">
+                <button type="button" class="btn ${btnCls} sm notif-open-btn" data-notif-idx="${idx}">${esc(item.cta)} ${I('arrow-right', 'sm')}</button>
+              </div>
+            </article>`;
+          }).join('');
+        };
+
+        const openItem = idx => {
+          const item = currentItems[Number(idx)];
+          if (!item) return;
+          readIds.add(item.id);
+          syncBell();
+          if (typeof item.onClick === 'function') {
+            item.onClick(ctx);
+            if (document.body.dataset.view === 'notifications') draw();
+          } else if (item.href) {
+            location.hash = item.href;
+          } else {
+            draw();
+          }
+        };
+
+        const markAllRead = () => {
+          currentItems.forEach(i => readIds.add(i.id));
+          syncBell();
+          draw();
+          EH.toast('All notifications marked as read');
+        };
+
+        EH.$('#notif-back', root).onclick = () => ctx.go(getBackRoute());
+        if (markBtnDesktop) markBtnDesktop.onclick = markAllRead;
+        if (markBtnMobile) markBtnMobile.onclick = markAllRead;
+        if (refreshBtn) {
+          refreshBtn.onclick = async () => {
+            refreshBtn.disabled = true;
+            refreshBtn.setAttribute('aria-busy', 'true');
+            try {
+              await EH.reload();
+              syncBell();
+              if (syncPills) syncPills();
+              draw();
+              EH.toast('Notifications refreshed');
+            } catch (err) {
+              EH.toast(err.message || 'Unable to refresh notifications.', 'err');
+            } finally {
+              if (refreshBtn.isConnected) {
+                refreshBtn.disabled = false;
+                refreshBtn.removeAttribute('aria-busy');
+              }
+            }
+          };
+        }
+        EH.$$('[data-nfilter]', root).forEach(btn => {
+          btn.onclick = () => { activeFilter = btn.dataset.nfilter; draw(); };
+        });
+        listEl.onclick = e => {
+          const btn = e.target.closest('[data-notif-idx]');
+          if (btn) { openItem(btn.dataset.notifIdx); return; }
+          if (e.target.closest('a, button')) return;
+          const sel = window.getSelection && window.getSelection();
+          if (sel && sel.toString()) return;
+          const card = e.target.closest('[data-notif-card]');
+          if (card) openItem(card.dataset.notifCard);
+        };
+
+        draw();
+      }
+    };
+  };
+
   /* ---------- app shell ---------- */
   EH.mount = cfg => {
-    if (!EH.user || EH.user.role !== cfg.role) { location.replace(new URL('index.html', EH.baseURL)); return; }
+    if (!EH.user || EH.user.role !== cfg.role) { location.replace(new URL('php/ehuli.php', EH.baseURL)); return; }
     const agency = EH.user.agency;
     document.body.dataset.role = cfg.role;
+    let lastRoute = cfg.default;
+    const readNotificationIds = new Set();
+    const getNotifications = () => (typeof cfg.notifications === 'function' ? (cfg.notifications() || []) : []).map((item, idx) => {
+      const tone = item.tone || 'info';
+      const category = item.category || (tone === 'warn' || tone === 'bad' ? 'Action needed' : 'Updates');
+      return {
+        ...item,
+        id: item.id || `${idx}:${item.title || ''}:${item.href || ''}`,
+        tone,
+        icon: item.icon || 'info',
+        category,
+        cta: item.cta || 'Open'
+      };
+    });
     if (!cfg.views.profile) cfg.views.profile = EH.defaultProfileView(cfg.role);
     const label = { admin:'Administrator', personnel:agency + ' Personnel', owner:'Vehicle Owner' }[cfg.role];
     const brandIcon = (cfg.role === 'personnel' && (agency === 'LTO' || agency === 'PNP'))
       ? `<div class="logo" title="${esc(agency)} Antique"><img src="${EH.agencyImg(agency)}" alt="${esc(agency)}"></div>`
       : '';
-    const nav = cfg.nav.map(s => `<div class="sb-sec">${s.section}</div>` + s.items.map(i => `<a class="sb-link" href="#/${i.key}" data-k="${i.key}">${I(i.icon)}<span>${i.label}</span>${i.pill ? `<em class="pill ${i.hot ? 'hot' : ''}" style="font-style:normal">${typeof i.pill === 'function' ? i.pill() : i.pill}</em>` : ''}</a>`).join('')).join('');
+    const nav = cfg.nav.map(s => `<div class="sb-sec">${s.section}</div>` + s.items.map(i => {
+      const val = i.pill ? (typeof i.pill === 'function' ? i.pill() : i.pill) : '';
+      return `<a class="sb-link" href="#/${i.key}" data-k="${i.key}">${I(i.icon)}<span>${i.label}</span>${i.pill ? `<em class="pill ${i.hot ? 'hot' : ''}" style="font-style:normal" ${val ? '' : 'hidden'}>${val || ''}</em>` : ''}</a>`;
+    }).join('')).join('');
     const allItems = cfg.nav.flatMap(s => s.items);
     const shortLbl = { dashboard:'Home', overview:'Home', users:'Users', roles:'Roles', owners:'Owners', audit:'Audit', settings:'Settings', record:'Record', search:'Search', cases:'Cases', mine:'My Log', reports:'Reports', vehicles:'Vehicles', violations:'Violations', guide:'Settle', profile:'Profile' };
     const mobileKeys = cfg.role === 'personnel'
@@ -304,7 +741,7 @@
         const pillVal = i.pill ? (typeof i.pill === 'function' ? i.pill() : i.pill) : '';
         const isCta = i.key === 'record';
         return `<a class="m-tab ${isCta ? 'm-tab-cta' : ''}" href="#/${i.key}" data-k="${i.key}">
-          <span class="m-tab-ico">${I(i.icon)}${pillVal ? `<em class="m-badge ${i.hot ? 'hot' : ''}">${pillVal}</em>` : ''}</span>
+          <span class="m-tab-ico">${I(i.icon)}${i.pill ? `<em class="m-badge ${i.hot ? 'hot' : ''}" ${pillVal ? '' : 'style="display:none"'}>${pillVal || ''}</em>` : ''}</span>
           <span class="m-tab-lbl">${esc(shortLbl[i.key] || i.label)}</span>
         </a>`;
       }).join('') +
@@ -315,17 +752,16 @@
       `</nav>`;
     const logoFile = EH.getTheme() === 'light' ? 'ehuli-logo-light.webp' : 'ehuli-logo.webp';
     document.body.innerHTML = `<div class="app">
-      <aside class="sidebar" id="sidebar" aria-label="Main navigation"><div class="sb-brand">${brandIcon}<div class="grow"><div class="brand-name"><img src="${EH.root}assets/images/${logoFile}" alt="eHuli" class="sb-ehuli-logo"></div><small>${label}</small></div><button class="tb-btn sb-close" id="sb-close" aria-label="Close menu">${I('x', 'sm')}</button></div>
+      <aside class="sidebar" id="sidebar" aria-label="Main navigation"><div class="sb-brand"><button type="button" class="tb-btn sb-close" id="sb-close" aria-label="Close menu"><span class="ham-ico is-x" aria-hidden="true"><span></span><span></span><span></span></span></button>${brandIcon}<div class="grow"><div class="brand-name"><img src="${EH.root}assets/images/${logoFile}" alt="eHuli" class="sb-ehuli-logo"></div><span class="sb-prov-tag">Antique Province</span><span class="sb-role-pill role-${esc(cfg.role)}">${esc(label)}</span></div></div>
       <nav class="sb-nav">${nav}</nav>
       <div class="sb-theme-wrap"><button type="button" class="sb-theme-btn" id="theme-toggle-sb" data-theme-toggle="sb"></button></div>
       <div class="sb-foot"><div class="signed-in-user"><b>${esc(EH.user.name)}</b><small>${esc(EH.user.username)}</small></div><button type="button" class="sb-logout-btn" id="logout" title="Sign out" aria-label="Sign out">${I('log-out')}<span>Sign out</span></button></div></aside>
       <div class="sb-scrim" id="scrim"></div>
-      <div class="main"><header class="topbar"><button class="tb-btn menu-btn" id="menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${I('menu')}</button>
+      <div class="main"><header class="topbar"><button type="button" class="tb-btn menu-btn" id="menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span class="ham-ico" aria-hidden="true"><span></span><span></span><span></span></span></button>
         <div class="crumb"><span class="crumb-role">${label}</span>${I('chevron-right', 'sm')}<b id="crumb">Dashboard</b></div><span class="grow"></span>
-        <div class="sys-chip"><span class="sys-text">Signed in</span></div>
+        <div class="sys-chip"><span class="pulse-dot" aria-hidden="true"></span><span class="sys-text">Live</span></div>
         <button type="button" class="tb-btn theme-btn-web" id="theme-toggle-web" data-theme-toggle="web"></button>
-        <div style="position:relative"><button class="tb-btn" id="bell" aria-label="Notifications" aria-controls="bell-dd" aria-expanded="false">${I('bell')}</button>
-          <div class="dd" id="bell-dd"><div class="dd-h">Notifications</div>${EH.empty('No notifications', 'New updates will appear here.')}</div></div>
+        <button type="button" class="tb-btn tb-bell" id="bell" title="Notifications" aria-label="Notifications">${I('bell')}<span class="dot" id="bell-dot" hidden></span></button>
         <button type="button" class="avatar tb-avatar-btn" id="tb-avatar" title="Profile & Security" aria-label="Go to profile and security">${esc(EH.initials(EH.user.name))}</button></header>
         <main class="view" id="view" tabindex="-1"><div id="view-content"></div></main><footer class="app-foot">eHuli · Traffic Violation Monitoring &amp; Vehicle History Management System · Province of Antique</footer></div>
       ${bottomNavHtml}</div>`;
@@ -345,23 +781,55 @@
       if (bnav) bnav.inert = o;
       if (o) {
         sb.setAttribute('role', 'dialog'); sb.setAttribute('aria-modal', 'true');
-        EH.$('#sb-close').focus();
+        EH.$('#sb-close').focus({ preventScroll: true });
       } else {
         sb.removeAttribute('role'); sb.removeAttribute('aria-modal');
-        if (wasOpen && menuTrigger && menuTrigger.isConnected) menuTrigger.focus();
+        if (wasOpen && menuTrigger && menuTrigger.isConnected) menuTrigger.focus({ preventScroll: true });
       }
     };
     const moreBtn = EH.$('#m-more-btn');
-    EH.$('#menu').onclick = () => tog(true); sc.onclick = () => tog(false); EH.$('#sb-close').onclick = () => tog(false);
+    EH.$('#menu').onclick = () => tog(!sb.classList.contains('open')); sc.onclick = () => tog(false); EH.$('#sb-close').onclick = () => tog(false);
     if (moreBtn) moreBtn.onclick = () => tog(!sb.classList.contains('open'));
     const tbAv = EH.$('#tb-avatar'); if (tbAv) tbAv.onclick = () => { location.hash = '#/profile'; };
-    EH.$('#logout').onclick = () => EH.confirm('Sign out', 'End your current session?', EH.logout, 'Sign out');
-    const dd = EH.$('#bell-dd'), bell = EH.$('#bell');
-    const closeNotifications = () => { dd.classList.remove('open'); bell.setAttribute('aria-expanded', 'false'); };
-    bell.onclick = e => { e.stopPropagation(); bell.setAttribute('aria-expanded', String(dd.classList.toggle('open'))); };
-    document.addEventListener('click', e => { if (!dd.contains(e.target)) closeNotifications(); });
+    EH.$('#logout').onclick = EH.confirmLogout;
+    const bell = EH.$('#bell'), bellDot = EH.$('#bell-dot');
+    const syncBellIndicator = () => {
+      const items = getNotifications();
+      const unread = items.filter(i => !readNotificationIds.has(i.id)).length;
+      if (bellDot) bellDot.hidden = unread === 0;
+      if (bell) bell.setAttribute('aria-label', unread ? `Notifications (${unread} unread)` : items.length ? `Notifications (${items.length})` : 'Notifications');
+    };
+    const syncNavPills = () => {
+      cfg.nav.forEach(s => s.items.forEach(i => {
+        if (typeof i.pill === 'function') {
+          const val = i.pill();
+          const a = EH.$(`.sb-link[data-k="${i.key}"] .pill`);
+          if (a) { a.textContent = val || ''; a.hidden = !val; }
+          const mb = bnav && EH.$(`.m-tab[data-k="${i.key}"] .m-badge`, bnav);
+          if (mb) { mb.textContent = val || ''; mb.style.display = val ? '' : 'none'; }
+        }
+      }));
+    };
+    if (!cfg.views.notifications) {
+      cfg.views.notifications = EH.defaultNotificationsView({
+        role: cfg.role,
+        getNotifications,
+        readIds: readNotificationIds,
+        getBackRoute: () => lastRoute || cfg.default,
+        syncBell: syncBellIndicator,
+        syncPills: syncNavPills
+      });
+    }
+    bell.onclick = () => {
+      const currentKey = location.hash.replace(/^#\//, '').split('?')[0] || cfg.default;
+      location.hash = currentKey === 'notifications' ? '#/' + (lastRoute || cfg.default) : '#/notifications';
+    };
+
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !EH.$('.ov')) { closeNotifications(); tog(false); }
+      if (e.key === 'Escape' && !EH.$('.ov')) {
+        if (sb.classList.contains('open')) tog(false);
+        else if (document.body.dataset.view === 'notifications') location.hash = '#/' + (lastRoute || cfg.default);
+      }
       if (e.key === 'Tab' && sb.classList.contains('open')) {
         const focusable = EH.$$('button:not(:disabled), a[href]', sb).filter(el => el.getClientRects().length);
         if (e.shiftKey && document.activeElement === focusable[0]) { e.preventDefault(); focusable.at(-1).focus(); }
@@ -377,15 +845,22 @@
       const key = location.hash.replace(/^#\//, '').split('?')[0] || cfg.default;
       const activeKey = Object.prototype.hasOwnProperty.call(cfg.views, key) ? key : cfg.default;
       const view = cfg.views[activeKey];
+      document.body.dataset.view = activeKey;
+      if (activeKey !== 'notifications') lastRoute = activeKey;
       EH.$$('.sb-link', sb).forEach(a => { a.classList.toggle('on', a.dataset.k === activeKey); if (a.dataset.k === activeKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
       if (tbAv) tbAv.classList.toggle('on', activeKey === 'profile');
+      if (bell) {
+        bell.classList.toggle('on', activeKey === 'notifications');
+        if (activeKey === 'notifications') bell.setAttribute('aria-current', 'page');
+        else bell.removeAttribute('aria-current');
+      }
       if (bnav) {
         EH.$$('.m-tab[data-k]', bnav).forEach(a => { a.classList.toggle('on', a.dataset.k === activeKey); if (a.dataset.k === activeKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-        if (moreBtn) moreBtn.classList.toggle('on', !mobileKeys.includes(activeKey));
+        if (moreBtn) moreBtn.classList.toggle('on', !mobileKeys.includes(activeKey) && activeKey !== 'notifications');
       }
       EH.$('#crumb').textContent = view.title; document.title = `${view.title} · eHuli ${label}`;
       host.onclick = null; host.onchange = null; host.innerHTML = ''; const root = document.createElement('div'); host.appendChild(root);
-      closeNotifications(); tog(false); window.scrollTo({ top: 0 });
+      tog(false); window.scrollTo({ top: 0 });
       try { await view.render(root, ctx); }
       catch (error) {
         if (sequence !== renderSequence) return;
@@ -394,21 +869,56 @@
       }
       if (sequence !== renderSequence) return;
       EH.countUp(root);
+      syncBellIndicator();
       if (location.hash) { const heading = EH.$('h1', root); if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); } }
-      cfg.nav.forEach(s => s.items.forEach(i => {
-        if (typeof i.pill === 'function') {
-          const val = i.pill();
-          const a = EH.$(`.sb-link[data-k="${i.key}"] .pill`); if (a) a.textContent = val;
-          const mb = bnav && EH.$(`.m-tab[data-k="${i.key}"] .m-badge`, bnav);
-          if (mb) { mb.textContent = val; mb.style.display = val ? '' : 'none'; }
-        }
-      }));
+      syncNavPills();
     }
     window.addEventListener('hashchange', route); route();
   };
 
   /* ---------- shared form bits ---------- */
-  EH.pwToggle = root => EH.$$('.eye', root).forEach(b => b.onclick = () => { const i = b.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = I(show ? 'eye-off' : 'eye'); });
-  EH.strength = pw => { let s = 0; if (pw.length >= 10) s++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if (/\d/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; return s; };
+  EH.pwToggle = root => EH.$$('.eye', root).forEach(b => b.onclick = () => {
+    const i = b.parentElement.querySelector('input');
+    if (!i) return;
+    const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.innerHTML = I(show ? 'eye-off' : 'eye', 'sm');
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+  EH.strength = (pw, minLength = 10) => { let s = 0; if (pw.length >= minLength) s++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if (/\d/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; return s; };
+  EH.bindPasswordStrength = (input, { host, confirm, minLength = 10 } = {}) => {
+    if (!input || !host) return () => {};
+    let currentMin = minLength;
+    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+    const tones = ['', 'bad', 'warn', 'info', 'ok'];
+    const update = () => {
+      const pw = input.value || '', cf = confirm ? confirm.value : '';
+      if (!pw && !cf) { host.innerHTML = ''; return; }
+      const rules = [
+        [pw.length >= currentMin, `${currentMin}+ characters`],
+        [/[A-Z]/.test(pw) && /[a-z]/.test(pw), 'Upper & lowercase'],
+        [/\d/.test(pw), 'Number'],
+        [/[^A-Za-z0-9]/.test(pw), 'Symbol']
+      ];
+      const score = rules.filter(([ok]) => ok).length;
+      const matchNote = confirm && cf ? (pw === cf ? `<span class="pw-rule ok">${I('check', 'sm')} Passwords match</span>` : `<span class="pw-rule bad">${I('x', 'sm')} Passwords do not match</span>`) : '';
+      host.innerHTML = `<div class="pw-meter" aria-live="polite"><div class="pw-meter-head"><span>Password strength</span><b class="pw-lbl tone-${tones[score] || 'bad'}">${labels[score] || 'Too weak'}</b></div><div class="pw-bars">${[1, 2, 3, 4].map(n => `<i class="${n <= score ? 'on tone-' + (tones[score] || 'bad') : ''}"></i>`).join('')}</div><div class="pw-rules">${rules.map(([ok, text]) => `<span class="pw-rule ${ok ? 'ok' : ''}">${I(ok ? 'check' : 'clock', 'sm')} ${esc(text)}</span>`).join('')}${matchNote}</div></div>`;
+    };
+    input.addEventListener('input', update);
+    if (confirm) confirm.addEventListener('input', update);
+    const api = () => { host.innerHTML = ''; };
+    api.setMin = m => { currentMin = m; update(); };
+    api.update = update;
+    return api;
+  };
+  EH.generatePassword = (length = 14) => {
+    const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%&*?'];
+    const all = sets.join('');
+    const pick = str => { const buf = new Uint32Array(1); crypto.getRandomValues(buf); return str[buf[0] % str.length]; };
+    const chars = sets.map(pick);
+    while (chars.length < Math.max(12, length)) chars.push(pick(all));
+    for (let i = chars.length - 1; i > 0; i--) { const buf = new Uint32Array(1); crypto.getRandomValues(buf); const j = buf[0] % (i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+    return chars.join('');
+  };
   EH.accordion = root => EH.$$('.acc', root).forEach((a, i) => { const b = EH.$('button', a), panel = EH.$('.ab', a); panel.id = 'answer-' + i; b.setAttribute('aria-controls', panel.id); panel.hidden = true; b.onclick = () => { const open = a.classList.toggle('open'); b.setAttribute('aria-expanded', String(open)); panel.hidden = !open; }; });
 })();

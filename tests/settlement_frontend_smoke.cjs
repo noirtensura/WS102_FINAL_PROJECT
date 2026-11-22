@@ -1,11 +1,18 @@
 /* Settlement Guide checks with local assets and mocked account data. No external requests. */
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 let chromium;
 try { ({ chromium } = require('playwright')); }
 catch (_) { ({ chromium } = require(path.join(process.env.EHULI_TEST_NODE_MODULES || path.join(os.tmpdir(), 'ehuli-ui-check/node_modules'), 'playwright'))); }
 const root = path.resolve(__dirname, '..');
+const phpBin = process.env.EHULI_TEST_PHP || (process.platform === 'win32' ? 'C:/xampp/php/php.exe' : 'php');
+function renderPhpPage(filePath) {
+  try { return execFileSync(phpBin, ['-d', 'display_errors=0', filePath], { encoding: 'utf8' }); }
+  catch (_) { return fs.readFileSync(filePath, 'utf8').replace(/^<\?php[\s\S]*?\?>\s*/i, ''); }
+}
 let checks = 0;
 function check(condition, message) { checks++; assert.ok(condition, message); }
 
@@ -51,10 +58,11 @@ const violations = [
       }
       const target = path.resolve(root, '.' + decodeURIComponent(url.pathname));
       if (!target.startsWith(root + path.sep)) return route.abort();
+      if (target.endsWith('.php')) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: renderPhpPage(target) });
       return route.fulfill({ path: target });
     });
 
-    await page.goto('https://ehuli.test/owner/index.html#/guide');
+    await page.goto('https://ehuli.test/php/owner.php#/guide');
     await page.locator('#nearby-results .office-card').first().waitFor();
     check(await page.locator('.steps .step').count() >= 4, 'Settlement steps are missing.');
     check(await page.locator('#nearby-results .office-card').count() === 21, 'The guide should render all 21 Antique office references.');

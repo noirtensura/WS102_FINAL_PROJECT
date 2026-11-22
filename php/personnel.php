@@ -1,3 +1,7 @@
+<?php
+declare(strict_types=1);
+header('Content-Type: text/html; charset=utf-8');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,8 +20,8 @@
   <link rel="stylesheet" href="../assets/css/ehuli.css">
 </head>
 <body>
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/core.js"></script>
-<script src="../assets/js/personnel.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="../assets/js/personnel.js"></script>
 </body>
 </html>

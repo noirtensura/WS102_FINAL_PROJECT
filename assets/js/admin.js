@@ -48,41 +48,75 @@
       }
     });
   }
-  function confirmChange({ title, html, action, payload, done, label = 'Confirm' }) {
+  function confirmChange({ title, html, action, payload, done, label = 'Confirm', cls = 'btn-p', cancelLabel = 'Cancel', toast = 'Changes saved' }) {
     let pending = false;
-    EH.modal({ title, size: 'sm', html: `${html}<p class="field-error" id="confirm-error" role="alert" hidden></p>`, buttons: [{ label: 'Cancel' }, { label, cls: 'btn-p', onClick(close, ov) {
-      if (pending) return false; pending = true; const button = $('.modal-f button:last-child', ov); button.disabled = true;
+    EH.modal({ title, size: 'sm confirm-modal', centered: true, html: `<div class="confirm-copy">${html}</div><p class="field-error" id="confirm-error" role="alert" hidden></p>`, buttons: [{ label: cancelLabel, cls: 'btn-g' }, { label, cls, onClick(close, ov) {
+      if (pending) return false; pending = true; const button = $('.modal-f button:last-child', ov); button.disabled = true; button.textContent = 'Processing...';
       (async () => {
-        try { await EH.api(action, { method: 'POST', body: payload }); await EH.reload(); close(); EH.toast('Changes saved'); if (done) done(); }
+        try { await EH.api(action, { method: 'POST', body: payload }); await EH.reload(); close(); EH.toast(toast); if (done) done(); }
         catch (err) { const error = $('#confirm-error', ov); error.textContent = err.message; error.hidden = false; }
-        finally { pending = false; button.disabled = false; }
+        finally { pending = false; button.disabled = false; button.textContent = label; }
       })(); return false;
     } }] });
   }
   const downloadCSV = (filename, header, records) => EH.csv(filename, [header, ...records]);
+  let pendingUsersFilter = '', pendingOwnersFilter = '';
+  const parseMakeModel = raw => {
+    const parts = String(raw || '').trim().split(/\s+/).filter(Boolean);
+    return { make: parts[0] || '', model: parts.slice(1).join(' ') };
+  };
   function userForm(user, done) {
     const isNew = !user, u = user || { role: 'personnel', group: 'lto', status: 'Active' };
+    const minLen = Number(D().settings?.minPassword) || 10;
     const groups = role => Object.entries(groupLabels).filter(([key]) => role === 'personnel' ? ['lto', 'lto_sup', 'pnp'].includes(key) : key === role);
     formModal({ title: isNew ? 'Add user account' : 'Edit user account', action: 'user_save', done, label: isNew ? 'Create account' : 'Save changes',
       html: field('name', 'Full name *', u.name, 'required maxlength="150" autocomplete="name"') + field('username', 'Username *', u.username, 'required maxlength="80" autocomplete="off"') +
         field('email', 'Email address *', u.email, 'type="email" required maxlength="190"') + field('phone', 'Contact number', u.phone, 'type="tel" maxlength="30"') +
         select('role', 'Account type *', Object.entries(roleLabels), u.role) + select('group', 'Role / permission group *', groups(u.role), u.group) +
-        select('status', 'Account status *', ['Pending', 'Active', 'Inactive', 'Suspended'], u.status) + field('password', isNew ? 'Initial password *' : 'New password (optional)', '', `type="password" autocomplete="new-password" minlength="${Number(D().settings?.minPassword) || 10}" maxlength="72" ${isNew ? 'required' : ''}`) +
-        `<p class="hint full">${isNew ? 'Use a unique password and share it securely with the account holder.' : 'Leave the password blank to keep the current password.'} Check agency identity before approving a personnel account.</p>${!isNew ? `<div class="full">${idCheckDetails(u)}</div>` : ''}`,
+        select('status', 'Account status *', ['Pending', 'Active', 'Inactive', 'Suspended'], u.status) +
+        `<div class="field"><label for="am-password">${isNew ? 'Initial password *' : 'New password (optional)'}</label><div class="pw-wrap"><input class="input" id="am-password" name="password" type="password" autocomplete="new-password" minlength="${minLen}" maxlength="72" ${isNew ? 'required' : ''}><button type="button" class="eye" aria-label="Show password">${I('eye', 'sm')}</button></div><div class="row wrap" style="margin-top:6px"><button type="button" class="btn btn-g sm" id="am-gen-pw">${I('key', 'sm')} Generate</button><button type="button" class="btn btn-g sm" id="am-copy-pw" hidden>${I('copy', 'sm')} Copy</button></div></div>` +
+        `<div class="full" id="am-pw-meter"></div><p class="hint full">${isNew ? 'Use a unique password and share it securely with the account holder.' : 'Leave the password blank to keep the current password.'} Check agency identity before approving a personnel account.</p>${!isNew ? `<div class="full">${idCheckDetails(u)}</div>` : ''}`,
       collect(values) { const payload = { ...values }; if (!isNew) { payload.id = u.id; payload.role = u.role; } if (!payload.password) delete payload.password; return payload; },
-      onMount(ov) { $('#am-role', ov).disabled = !isNew; $('#am-role', ov).onchange = e => { $('#am-group', ov).innerHTML = options(groups(e.target.value), ''); }; }
+      onMount(ov) {
+        $('#am-role', ov).disabled = !isNew;
+        $('#am-role', ov).onchange = e => { $('#am-group', ov).innerHTML = options(groups(e.target.value), ''); };
+        EH.pwToggle(ov);
+        const pwInput = $('#am-password', ov), copyBtn = $('#am-copy-pw', ov);
+        const meter = EH.bindPasswordStrength(pwInput, { host: $('#am-pw-meter', ov), minLength: minLen });
+        pwInput.addEventListener('input', () => { copyBtn.hidden = !pwInput.value; });
+        $('#am-gen-pw', ov).onclick = () => {
+          pwInput.value = EH.generatePassword(Math.max(14, minLen + 2));
+          pwInput.type = 'text';
+          const eye = $('.eye', ov);
+          if (eye) { eye.innerHTML = I('eye-off', 'sm'); eye.setAttribute('aria-label', 'Hide password'); }
+          copyBtn.hidden = false;
+          meter.update();
+        };
+        copyBtn.onclick = () => EH.copy(pwInput.value, 'Password');
+      }
     });
   }
-  function vehicleForm(vehicle, done) {
-    const v = vehicle || { reg: 'Active', ownerId: null };
+  function vehicleForm(vehicle, done, prefill = null) {
+    const isEdit = !!vehicle;
+    const v = vehicle || prefill || { reg: 'Active', ownerId: null };
     const owners = rows('users').filter(u => u.role === 'owner' && u.verification === 'Verified' && u.status === 'Active');
-    formModal({ title: vehicle ? 'Edit vehicle' : 'Add vehicle', action: 'vehicle_save', done,
+    formModal({ title: isEdit ? 'Edit vehicle' : 'Add vehicle', action: 'vehicle_save', done, label: isEdit ? 'Save vehicle' : 'Add vehicle',
       html: field('plate', 'Plate number', v.plate, 'maxlength="30" style="text-transform:uppercase"') + field('mv', 'MV file number', v.mv, 'maxlength="60"') +
         field('conduction', 'Conduction sticker', v.conduction, 'maxlength="40" style="text-transform:uppercase"') + field('type', 'Vehicle type *', v.type, 'required maxlength="50" placeholder="Motorcycle, sedan, SUV..."') +
         field('make', 'Make *', v.make, 'required maxlength="80"') + field('model', 'Model *', v.model, 'required maxlength="100"') + field('color', 'Color', v.color, 'maxlength="40"') +
-        select('reg', 'Registration status *', ['Active', 'Expired', 'Conduction'], v.reg) + field('regExpiry', 'Registration expiry', v.regExpiry, 'type="date"') + field('regOwner', 'Registered owner name', v.regOwner || v.ownerName, 'maxlength="150"') +
+        select('reg', 'Registration status *', ['Active', 'Expired', 'Conduction'], v.reg || 'Active') + field('regExpiry', 'Registration expiry', v.regExpiry, 'type="date"') + field('regOwner', 'Registered owner name', v.regOwner || v.ownerName, 'maxlength="150"') +
         select('ownerId', 'Link to verified owner', [['', 'No owner account linked'], ...owners.map(o => [o.id, `${o.name} (${o.username})`])], v.ownerId || '') + '<p class="hint full">Enter at least one vehicle identifier. Check ownership documents before linking an owner account.</p>',
-      collect(values) { if (!values.plate.trim() && !values.mv.trim() && !values.conduction.trim()) throw new Error('Enter a plate number, MV file number, or conduction sticker.'); return { ...values, ...(vehicle ? { id: vehicle.id } : {}), ownerId: values.ownerId ? Number(values.ownerId) : null }; }
+      collect(values) { if (!values.plate.trim() && !values.mv.trim() && !values.conduction.trim()) throw new Error('Enter a plate number, MV file number, or conduction sticker.'); return { ...values, ...(isEdit ? { id: vehicle.id } : {}), ownerId: values.ownerId ? Number(values.ownerId) : null }; }
+    });
+  }
+  function vehicleHistoryModal(v) {
+    const list = rows('violations').filter(item => +item.vehicleId === +v.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const catName = id => (rows('types').find(t => +t.id === +id) || {}).name || 'Violation';
+    EH.modal({
+      title: 'Vehicle Enforcement History',
+      size: 'lg',
+      html: `<div class="row between wrap" style="margin-bottom:16px">${EH.plate(v)}${badge(v.reg || 'Active')}</div><p class="muted" style="margin-bottom:16px">${esc(v.make)} ${esc(v.model)} · ${esc(v.type)} · MV ${esc(v.mv || 'Not supplied')}</p>${list.length ? `<div class="col">${list.map(c => `<div class="card-sub card-b"><div class="row between wrap"><b class="mono">${esc(c.citation)}</b><div class="row wrap">${EH.agencyTag(c.agency)}${badge(c.status)}</div></div><p style="margin-top:8px"><b>${esc(catName(c.typeId))}</b></p><p class="hint" style="margin-top:4px">${esc(c.municipality)} · ${esc(c.location)} · ${esc(EH.fmtDT(c.at))}</p></div>`).join('')}</div>` : empty('No citations recorded', 'This vehicle currently has a clean enforcement record.')}`,
+      buttons: [{ label: 'Close', cls: 'btn-p' }]
     });
   }
   function linkForm(vehicle, done) {
@@ -96,7 +130,7 @@
   }
   function categoryForm(category, done) {
     const t = category || { status: 'Active', docs: [] };
-    formModal({ title: category ? 'Edit violation category' : 'Add violation category', action: 'type_save', done,
+    formModal({ title: category ? 'Edit violation category' : 'Add violation category', action: 'type_save', done, label: category ? 'Save category' : 'Add category',
       html: field('code', 'Reference code *', t.code, 'required maxlength="20" style="text-transform:uppercase"') + select('status', 'Status', ['Active', 'Inactive'], t.status) + field('name', 'Violation name *', t.name, 'required maxlength="180"', true) +
         field('penalty', 'Penalty / assessment information', t.penalty, 'maxlength="160" placeholder="Approved agency assessment information"', true) + textArea('note', 'Settlement instructions', t.note, 'maxlength="5000"') + textArea('docs', 'Required documents (one per line)', (t.docs || []).join('\n'), 'maxlength="7680"') + '<p class="hint full">Use approved agency reference information. No fees or legal requirements are assumed by the system.</p>',
       collect(values) { return { ...values, ...(category ? { id: category.id } : {}), docs: values.docs.split(/\r?\n/).map(s => s.trim()).filter(Boolean) }; }
@@ -104,27 +138,71 @@
   }
   const dashboard = {
     title: 'Dashboard',
-    render(root) {
-      const accounts = rows('users'), violations = rows('violations'), activity = rows('audit');
+    render(root, ctx) {
+      const accounts = rows('users'), violations = rows('violations'), vehicles = rows('vehicles'), activity = rows('audit');
+      const pendingOwners = accounts.filter(u => u.role === 'owner' && u.verification !== 'Verified');
+      const pendingPersonnel = accounts.filter(u => u.role === 'personnel' && u.status === 'Pending');
+      const linkedVehicles = vehicles.filter(v => !!v.ownerId).length;
+      const ltoCount = violations.filter(v => v.agency === 'LTO').length;
+      const pnpCount = violations.filter(v => v.agency === 'PNP').length;
+      const activeCats = rows('types').filter(t => t.status === 'Active').length;
       const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
       const year = +parts.find(p => p.type === 'year').value, month = +parts.find(p => p.type === 'month').value;
       const months = Array.from({ length: 6 }, (_, i) => { const date = new Date(Date.UTC(year, month - 6 + i, 1)), key = date.toISOString().slice(0, 7); return { label: date.toLocaleString('en', { timeZone: 'UTC', month: 'short' }), value: violations.filter(v => String(v.at).startsWith(key)).length }; });
-      root.innerHTML = `<div class="hero"><h1>Administrator workspace</h1><p>Manage account access and review traffic enforcement activity across Antique.</p><div class="row wrap" style="margin-top:18px"><a class="btn btn-p" href="#/users">${I('users')} User accounts</a><a class="btn btn-g" href="#/audit">${I('activity')} Audit logs</a></div></div>
+      const pendingQueueHtml = pendingOwners.length
+        ? `<div class="card sect verify-queue-card"><div class="card-h"><div><h3>Pending Owner ID Verifications</h3><p>Review online ID document checks and activate eligible vehicle owners</p></div><a class="btn btn-s sm" href="#/owners">Open queue (${pendingOwners.length}) ${I('arrow-right', 'sm')}</a></div><div class="verify-queue">${pendingOwners.slice(0, 4).map(u => {
+            const check = u.idCheck;
+            const checkBadge = check
+              ? badge(check.status === 'Passed' ? 'ID Check Passed' : check.status, check.status === 'Passed' ? 'ok' : 'warn')
+              : badge('Manual review', 'mute');
+            return `<div class="vq-row"><div class="ucell"><div class="avatar">${esc(EH.initials(u.name))}</div><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div><div class="vq-lic"><span class="vq-lbl">Driver License ID</span><span class="mono">${esc(u.license || 'Not supplied')}</span></div><div class="vq-status">${checkBadge}</div><div class="vq-act">${check ? `<button type="button" class="btn btn-g sm" data-id-review="${u.id}">View check</button>` : ''}<button type="button" class="btn btn-ok sm" data-dash-verify="${u.id}">${I('check', 'sm')} Verify</button></div></div>`;
+          }).join('')}</div></div>`
+        : `<div class="card sect verify-queue-card"><div class="card-h"><div><h3>Pending Owner ID Verifications</h3><p>All registered vehicle owner accounts have been verified</p></div><a class="btn btn-g sm" href="#/owners">Manage Owners &amp; Vehicles ${I('arrow-right', 'sm')}</a></div><div class="card-b"><div class="alert al-ok" style="margin:0">${I('check-circle')}<span><b>Verification queue is clear.</b> New owner registration requests and ID document checks will appear here for review.</span></div></div></div>`;
+      root.innerHTML = `<div class="hero hero-split"><div class="hero-copy"><div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>Province of Antique &middot; Traffic Enforcement</span></div><h1>Administrator workspace</h1><p>Manage account access, owner identity verifications, and enforcement activity across Antique.</p></div><div class="row wrap hero-actions"><a class="btn btn-p" href="#/users">${I('users')} User accounts</a><a class="btn btn-g" href="#/owners">${I('user-check')} Owners &amp; vehicles</a><a class="btn btn-g" href="#/audit">${I('activity')} Audit logs</a></div></div>
+        ${(pendingOwners.length || pendingPersonnel.length) ? `<div class="alert al-warn sect action-banner">${I('alert')}<div class="grow"><b>Pending approvals need review:</b> ${pendingOwners.length ? `${pendingOwners.length} owner verification${pendingOwners.length === 1 ? '' : 's'}` : ''}${pendingOwners.length && pendingPersonnel.length ? ' and ' : ''}${pendingPersonnel.length ? `${pendingPersonnel.length} personnel request${pendingPersonnel.length === 1 ? '' : 's'}` : ''}.</div><div class="row wrap">${pendingOwners.length ? `<button type="button" class="btn btn-s sm" id="jump-pending-owners">Review owners</button>` : ''}${pendingPersonnel.length ? `<button type="button" class="btn btn-s sm" id="jump-pending-users">Review personnel</button>` : ''}</div></div>` : ''}
         <div class="grid g4 sect">${[
-          ['Registered users', accounts.length, 'users', 'acc'], ['Active personnel', accounts.filter(u => u.role === 'personnel' && u.status === 'Active').length, 'id', 'info'],
-          ['Violations recorded', violations.length, 'file', 'warn'], ['Pending verifications', accounts.filter(u => u.role === 'owner' && u.verification !== 'Verified').length, 'user-check', 'warn']
-        ].map(([label, value, icon, tone]) => statCard({ label, value, icon, tone })).join('')}</div>
-        <div class="grid g-main sect"><div class="card"><div class="card-h"><div><h3>Enforcement activity</h3><p>Monthly record totals for the last six months</p></div></div><div class="card-b">${EH.bars(months)}</div></div>
-        <div class="card"><div class="card-h"><h3>Case status</h3></div><div class="card-b">${EH.donut(EH.STATUSES.map((label, i) => ({ label, value: violations.filter(v => v.status === label).length, color: ['#F4A261', '#67B5E0', '#52D1C2', '#C4B5FD'][i] })), 'Cases')}</div></div></div>
-        <div class="grid g-main sect"><div class="card"><div class="card-h"><h3>Recent activity</h3><a class="btn btn-s sm" href="#/audit">View all ${I('arrow-right', 'sm')}</a></div>${activity.slice(0, 6).map(a => `<div class="list-i"><div class="ico tone-info">${I('activity')}</div><div class="t"><b>${esc(a.desc)}</b><small>${esc(a.userName || 'System')} &middot; ${esc(EH.fmtDT(a.at))}</small></div></div>`).join('') || empty('No activity available', 'Account and record activity will appear here.')}</div>
-        <div class="card"><div class="card-h"><h3>Service status</h3>${badge('Connected', 'ok')}</div><div class="card-b"><dl class="kv"><dt>Account services</dt><dd>Connected</dd><dt>Record storage</dt><dd>Connected</dd><dt>Session timeout</dt><dd>${esc(D().settings?.sessionTimeout)} minutes</dd><dt>Signed in as</dt><dd>${esc(EH.user.name)}</dd></dl></div></div></div>`;
+          { label: 'Registered users', value: accounts.length, icon: 'users', tone: 'acc', href: '#/users' },
+          { label: 'Active personnel', value: accounts.filter(u => u.role === 'personnel' && u.status === 'Active').length, icon: 'id', tone: 'info', href: '#/users' },
+          { label: 'Violations recorded', value: violations.length, icon: 'file', tone: 'warn', href: '#/audit' },
+          { label: 'Pending verifications', value: pendingOwners.length, icon: 'user-check', tone: pendingOwners.length ? 'warn' : 'ok', href: '#/owners' }
+        ].map(statCard).join('')}</div>
+        <div class="grid g-main sect"><div class="card"><div class="card-h"><div><h3>Enforcement activity</h3><p>Monthly record totals for the last six months</p></div>${badge('6 Months', 'info')}</div><div class="card-b">${EH.bars(months)}</div></div>
+        <div class="card"><div class="card-h"><div><h3>Case status</h3><p>Live distribution across enforcement stages</p></div></div><div class="card-b">${EH.donut(EH.STATUSES.map((label, i) => ({ label, value: violations.filter(v => v.status === label).length, color: ['#F4A261', '#67B5E0', '#52D1C2', '#C4B5FD'][i] })), 'Cases')}</div></div></div>
+        ${pendingQueueHtml}
+        <div class="grid g-main sect"><div class="card"><div class="card-h"><h3>Recent activity</h3><a class="btn btn-s sm" href="#/audit">View all ${I('arrow-right', 'sm')}</a></div>${activity.slice(0, 6).map(a => `<div class="list-i"><div class="ico tone-info">${I('activity')}</div><div class="t"><b>${esc(a.desc)}</b><small title="${esc(EH.fmtDT(a.at))}">${esc(a.userName || 'System')} &middot; ${esc(EH.relTime(a.at))}</small></div></div>`).join('') || empty('No activity available', 'Account and record activity will appear here.')}</div>
+        <div class="card"><div class="card-h"><h3>System snapshot</h3>${badge('Connected', 'ok')}</div><div class="card-b"><dl class="kv"><dt>Vehicles linked</dt><dd>${linkedVehicles} of ${vehicles.length}</dd><dt>Agency records</dt><dd>LTO ${ltoCount} &middot; PNP ${pnpCount}</dd><dt>Active categories</dt><dd>${activeCats} of ${rows('types').length}</dd><dt>Session timeout</dt><dd>${esc(D().settings?.sessionTimeout)} minutes</dd><dt>Signed in as</dt><dd>${esc(EH.user.name)}</dd></dl></div></div></div>`;
+      const jumpOwners = $('#jump-pending-owners', root);
+      if (jumpOwners) jumpOwners.onclick = () => { ownerTab = 'owners'; pendingOwnersFilter = 'Pending'; ctx.go('owners'); };
+      const jumpUsers = $('#jump-pending-users', root);
+      if (jumpUsers) jumpUsers.onclick = () => { pendingUsersFilter = 'Pending'; ctx.go('users'); };
+      root.onclick = e => {
+        if (reviewIdCheck(e.target)) return;
+        const verifyBtn = e.target.closest('[data-dash-verify]');
+        if (verifyBtn) {
+          const u = accounts.find(user => +user.id === +verifyBtn.dataset.dashVerify);
+          if (u) {
+            confirmChange({
+              title: 'Verify & activate owner?',
+              html: `<p>Confirm that you have checked the identity and ownership documents for <b>${esc(u.name)}</b>. This activates their owner account; vehicle linking is done separately.</p><dl class="kv" style="margin-top:16px"><dt>License number</dt><dd>${esc(u.license || 'Not supplied')}</dd><dt>Contact</dt><dd>${esc(u.email)}<br>${esc(u.phone || '')}</dd></dl>${idCheckDetails(u)}${ownerClaims(u.id)}`,
+              action: 'owner_verify',
+              payload: { id: u.id },
+              done: ctx.rerender,
+              label: 'Verify and activate',
+              cls: 'btn-ok',
+              toast: 'Owner verified and activated'
+            });
+          }
+        }
+      };
     }
   };
   const users = {
     title: 'User Accounts',
     render(root, ctx) {
-      root.innerHTML = pageHead('User Accounts', 'Manage administrator, personnel, and vehicle owner accounts.', `<button type="button" class="btn btn-p" id="add-user">${I('plus')} Add user</button>`) + '<div id="users-table"></div>';
-      EH.table($('#users-table', root), { rows: () => rows('users'), text: u => `${u.name} ${u.username} ${u.email} ${u.agency}`, placeholder: 'Search name, username or email', empty: 'No accounts found',
+      const initStatus = pendingUsersFilter; pendingUsersFilter = '';
+      root.innerHTML = pageHead('User Accounts', 'Manage administrator, personnel, and vehicle owner accounts.', `<button type="button" class="btn btn-g" id="export-users">${I('download')} Export CSV</button><button type="button" class="btn btn-p" id="add-user">${I('plus')} Add user</button>`) + '<div id="users-table"></div>';
+      const table = EH.table($('#users-table', root), { rows: () => rows('users'), text: u => `${u.name} ${u.username} ${u.email} ${u.agency}`, placeholder: 'Search name, username or email', empty: 'No accounts found',
+        initialFilters: initStatus ? { 1: initStatus } : {},
         filters: [{ label: 'Type', options: Object.values(roleLabels), match: (u, label) => roleLabels[u.role] === label }, { label: 'Status', options: ['Pending', 'Active', 'Inactive', 'Suspended'], match: (u, status) => u.status === status }],
         columns: [
           { label: 'User', sort: u => u.name, render: u => `<div class="ucell"><div class="avatar">${esc(EH.initials(u.name))}</div><div><b>${esc(u.name)}</b><small>@${esc(u.username)}<br>${esc(u.email)}</small></div></div>` },
@@ -136,6 +214,7 @@
           { label: 'Actions', render: u => `<div class="act"><button class="btn btn-g sm" data-user-edit="${u.id}">${I('edit', 'sm')} Edit</button>${+u.id === +EH.user.id ? '' : `<button class="btn ${u.status === 'Active' ? 'btn-d' : 'btn-ok'} sm" data-user-toggle="${u.id}">${u.status === 'Active' ? 'Deactivate' : 'Activate'}</button>`}</div>` }
         ] });
       $('#add-user', root).onclick = () => userForm(null, ctx.rerender);
+      $('#export-users', root).onclick = () => downloadCSV('ehuli-users.csv', ['Name', 'Username', 'Email', 'Account type', 'Role group', 'Status', 'Last login'], table.rows().map(u => [u.name, u.username, u.email, roleLabels[u.role] || u.role, groupLabels[u.group] || u.group, u.status, u.lastLogin || '']));
       root.onclick = e => {
         if (reviewIdCheck(e.target)) return;
         const edit = e.target.closest('[data-user-edit]'); if (edit) userForm(rows('users').find(u => +u.id === +edit.dataset.userEdit), ctx.rerender);
@@ -143,7 +222,16 @@
         if (toggle) {
           const u = rows('users').find(user => +user.id === +toggle.dataset.userToggle), status = u.status === 'Active' ? 'Inactive' : 'Active';
           if (u.role === 'owner' && u.verification !== 'Verified' && status === 'Active') { EH.toast('Verify the owner identity in Owners & Vehicles before activation.', 'warn'); return; }
-          confirmChange({ title: status === 'Active' ? 'Activate account' : 'Deactivate account', html: `<p>${status === 'Active' ? 'Activate' : 'Deactivate'} <b>${esc(u.name)}</b>?${status === 'Active' && u.role === 'personnel' ? ' Confirm the agency identity before approving access.' : ''}</p>${status === 'Active' ? idCheckDetails(u) : ''}`, action: 'user_save', payload: { id: u.id, name: u.name, username: u.username, email: u.email, phone: u.phone, role: u.role, group: u.group, status }, done: ctx.rerender });
+          confirmChange({
+            title: status === 'Active' ? 'Activate account?' : 'Deactivate account?',
+            html: `<p>${status === 'Active' ? `Allow <b>${esc(u.name)}</b> to sign in and access their eHuli workspace?${u.role === 'personnel' ? ' Confirm their agency identity before approving access.' : ''}` : `Sign out <b>${esc(u.name)}</b> and prevent them from signing in until reactivated?`}</p>${status === 'Active' ? idCheckDetails(u) : ''}`,
+            action: 'user_save',
+            payload: { id: u.id, name: u.name, username: u.username, email: u.email, phone: u.phone, role: u.role, group: u.group, status },
+            done: ctx.rerender,
+            label: status === 'Active' ? 'Activate account' : 'Deactivate account',
+            cls: status === 'Active' ? 'btn-ok' : 'btn-d',
+            toast: status === 'Active' ? 'Account activated' : 'Account deactivated'
+          });
         }
       };
     }
@@ -151,9 +239,18 @@
   const roles = {
     title: 'Roles & Permissions',
     render(root, ctx) {
-      const groups = Object.keys(groupLabels), draft = rows('permissions').map(p => ({ ...p }));
-      root.innerHTML = pageHead('Roles & Permissions', 'Access settings are enforced by the server for every request.', '<button class="btn btn-g" id="discard-permissions">Discard changes</button><button class="btn btn-p" id="save-permissions">Save changes</button>') + '<p class="service-notice">Administrator access is fixed. Changes apply to personnel and owner permission groups.</p><p class="field-error" id="permission-error" role="alert" hidden></p>' +
+      const groups = Object.keys(groupLabels), original = rows('permissions'), draft = original.map(p => ({ ...p }));
+      root.innerHTML = pageHead('Roles & Permissions', 'Access settings are enforced by the server for every request.', '<button class="btn btn-g" id="discard-permissions">Discard changes</button><button class="btn btn-p" id="save-permissions">Save changes</button>') + '<p class="service-notice">Administrator access is fixed. Changes apply to personnel and owner permission groups.</p><div class="alert al-warn" id="perm-dirty" style="margin-bottom:16px" hidden></div><p class="field-error" id="permission-error" role="alert" hidden></p>' +
         `<div class="card"><div class="tbl-wrap permission-wrap" role="region" aria-label="Role permissions" tabindex="0"><table class="perm"><caption class="sr">Role permission settings</caption><thead><tr><th scope="col">Permission</th>${groups.map(g => `<th scope="col">${esc(groupLabels[g])}</th>`).join('')}</tr></thead><tbody>${draft.map((p, index) => `<tr><th scope="row"><b>${esc(p.label)}</b><div class="hint">${esc(p.desc)}</div></th>${groups.map(g => `<td><label class="switch"><input type="checkbox" data-permission="${index}" data-group="${g}" ${p[g] ? 'checked' : ''} ${g === 'admin' ? 'disabled' : ''} aria-label="${esc(p.label)} for ${esc(groupLabels[g])}"><span></span></label></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+      const syncDirty = () => {
+        let changed = 0;
+        draft.forEach((p, idx) => groups.forEach(g => { if (Boolean(p[g]) !== Boolean(original[idx]?.[g])) changed++; }));
+        const banner = $('#perm-dirty', root);
+        if (banner) {
+          banner.hidden = changed === 0;
+          banner.innerHTML = changed ? `${I('info', 'sm')}<span><b>${changed} unsaved permission change${changed === 1 ? '' : 's'}.</b> Select Save changes to apply them.</span>` : '';
+        }
+      };
       $$('[data-permission]', root).forEach(c => {
         const permission = draft[+c.dataset.permission], group = c.dataset.group;
         const supported = group === 'owner' ? permission.key === 'view_own' : ['create_violation', 'search_vehicle', 'update_status', 'view_reports'].includes(permission.key);
@@ -167,6 +264,7 @@
             draft[relatedIndex][group] = c.checked;
             $(`[data-permission="${relatedIndex}"][data-group="${group}"]`, root).checked = c.checked;
           }
+          syncDirty();
         };
       });
       $('#discard-permissions', root).onclick = ctx.rerender;
@@ -182,11 +280,14 @@
     title: 'Owners & Vehicles',
     render(root, ctx) {
       const ownerAccounts = rows('users').filter(u => u.role === 'owner');
-      root.innerHTML = pageHead('Owners & Vehicles', 'Review submitted ownership claims, verify identities, and link vehicle records.', `<button class="btn btn-p" id="add-vehicle">${I('plus')} Add vehicle</button>`) + `<div class="tabs" role="group" aria-label="Record type" style="margin-bottom:18px"><button data-list="owners">Owners (${ownerAccounts.length})</button><button data-list="vehicles">Vehicles (${rows('vehicles').length})</button></div><div id="owner-table"></div>`;
-      function draw(kind) {
+      const initVerify = pendingOwnersFilter; pendingOwnersFilter = '';
+      root.innerHTML = pageHead('Owners & Vehicles', 'Review submitted ownership claims, verify identities, and link vehicle records.', `<button type="button" class="btn btn-g" id="export-vehicles">${I('download')} Export vehicles</button><button class="btn btn-p" id="add-vehicle">${I('plus')} Add vehicle</button>`) + `<div class="tabs" role="group" aria-label="Record type" style="margin-bottom:18px"><button data-list="owners">Owners (${ownerAccounts.length})</button><button data-list="vehicles">Vehicles (${rows('vehicles').length})</button></div><div id="owner-table"></div>`;
+      const vehicleCitations = id => rows('violations').filter(v => +v.vehicleId === +id).length;
+      function draw(kind, initialFilter = '') {
         ownerTab = kind;
         $$('.tabs button', root).forEach(b => { b.classList.toggle('on', b.dataset.list === kind); b.setAttribute('aria-pressed', String(b.dataset.list === kind)); });
         if (kind === 'owners') EH.table($('#owner-table', root), { rows: () => rows('users').filter(u => u.role === 'owner'), text: u => `${u.name} ${u.license} ${u.email} ${ownerRequests(u.id).map(r => `${r.plate} ${r.mv}`).join(' ')}`, placeholder: 'Search owner, license or claimed plate', empty: 'No owner accounts found',
+          initialFilters: initialFilter ? { 0: initialFilter } : {},
           filters: [{ label: 'Verification', options: ['Pending', 'Verified'], match: (u, value) => (u.verification || 'Pending') === value }],
           columns: [
             { label: 'Owner', sort: u => u.name, render: u => `<b>${esc(u.name)}</b><br><small class="muted">${esc(u.email)}</small>` },
@@ -196,9 +297,13 @@
             { label: 'Verification', sort: u => u.verification, render: u => badge(u.verification || 'Pending') },
             { label: 'ID check', render: idCheckCell },
             { label: 'Status', sort: u => u.status, render: u => badge(u.status) },
-            { label: 'Actions', render: u => `<div class="act">${u.verification !== 'Verified' ? `<button class="btn btn-ok sm" data-owner-verify="${u.id}">${I('check', 'sm')} Review & verify</button>` : `<button class="btn btn-g sm" data-owner-review="${u.id}">${I('eye', 'sm')} View claim</button>`}</div>` }
+            { label: 'Actions', render: u => {
+              const claims = ownerRequests(u.id), hasLinked = rows('vehicles').some(v => +v.ownerId === +u.id);
+              return `<div class="act">${u.verification !== 'Verified' ? `<button class="btn btn-ok sm" data-owner-verify="${u.id}">${I('check', 'sm')} Review & verify</button>` : `<button class="btn btn-g sm" data-owner-review="${u.id}">${I('eye', 'sm')} View claim</button>${claims.length && !hasLinked && u.status === 'Active' ? `<button class="btn btn-s sm" data-claim-create="${u.id}">${I('plus', 'sm')} Create vehicle</button>` : ''}`}</div>`;
+            } }
           ] });
         else EH.table($('#owner-table', root), { rows: () => rows('vehicles'), text: v => `${v.plate} ${v.conduction} ${v.mv} ${v.make} ${v.model} ${v.ownerName || userName(v.ownerId)}`, placeholder: 'Search plate, MV file or owner', empty: 'No vehicles found',
+          initialFilters: initialFilter ? { 0: initialFilter } : {},
           filters: [{ label: 'Owner account', options: ['Linked', 'Unlinked'], match: (v, value) => !!v.ownerId === (value === 'Linked') }],
           columns: [
             { label: 'Vehicle identifier', sort: vehicleLabel, render: v => EH.plate(v, true) },
@@ -206,33 +311,59 @@
             { label: 'Vehicle', sort: v => v.make, render: v => `<b>${esc(v.make)} ${esc(v.model)}</b><br><small class="muted">${esc(v.type)} &middot; ${esc(v.color)}</small>` },
             { label: 'Owner', sort: v => v.ownerName || v.regOwner || '', render: v => `${esc(v.ownerId ? userName(v.ownerId) : v.regOwner || 'Not supplied')}<br><small class="muted">${v.ownerId ? 'Account linked' : 'No linked account'}</small>` },
             { label: 'Registration', render: v => `${badge(v.reg)}<br><small class="muted">${esc(EH.fmtDate(v.regExpiry))}</small>` },
+            { label: 'Citations', sort: v => vehicleCitations(v.id), render: v => { const n = vehicleCitations(v.id); return `<button type="button" class="btn btn-g sm" data-vehicle-history="${v.id}">${n} record${n === 1 ? '' : 's'}</button>`; } },
             { label: 'Actions', render: v => `<div class="act"><button class="btn btn-g sm" data-vehicle-edit="${v.id}">${I('edit', 'sm')} Edit</button><button class="btn btn-s sm" data-vehicle-link="${v.id}">${I('link', 'sm')} ${v.ownerId ? 'Change owner' : 'Link owner'}</button>${v.ownerId ? `<button class="btn btn-d sm" data-vehicle-unlink="${v.id}">Unlink</button>` : ''}</div>` }
           ] });
       }
       $$('.tabs button', root).forEach(b => b.onclick = () => draw(b.dataset.list));
       $('#add-vehicle', root).onclick = () => vehicleForm(null, ctx.rerender);
+      $('#export-vehicles', root).onclick = () => downloadCSV('ehuli-vehicles.csv', ['Plate', 'Conduction', 'MV File', 'Type', 'Make', 'Model', 'Color', 'Registration', 'Expiry', 'Owner', 'Citations'], rows('vehicles').map(v => [v.plate || '', v.conduction || '', v.mv || '', v.type || '', v.make || '', v.model || '', v.color || '', v.reg || '', v.regExpiry || '', v.ownerId ? userName(v.ownerId) : (v.regOwner || ''), vehicleCitations(v.id)]));
       root.onclick = e => {
         if (reviewIdCheck(e.target)) return;
         const verify = e.target.closest('[data-owner-verify]');
-        if (verify) { const u = ownerAccounts.find(user => +user.id === +verify.dataset.ownerVerify); confirmChange({ title: 'Review and verify owner', html: `<p>Confirm that you have checked the identity and ownership documents for <b>${esc(u.name)}</b>. Verification activates this owner's account. Vehicle linking is a separate action.</p><dl class="kv" style="margin-top:16px"><dt>License number</dt><dd>${esc(u.license || 'Not supplied')}</dd><dt>Contact</dt><dd>${esc(u.email)}<br>${esc(u.phone || '')}</dd></dl>${idCheckDetails(u)}${ownerClaims(u.id)}`, action: 'owner_verify', payload: { id: u.id }, done: ctx.rerender, label: 'Verify and activate' }); }
+        if (verify) { const u = ownerAccounts.find(user => +user.id === +verify.dataset.ownerVerify); confirmChange({ title: 'Verify & activate owner?', html: `<p>Confirm that you have checked the identity and ownership documents for <b>${esc(u.name)}</b>. This activates their owner account; vehicle linking is done separately.</p><dl class="kv" style="margin-top:16px"><dt>License number</dt><dd>${esc(u.license || 'Not supplied')}</dd><dt>Contact</dt><dd>${esc(u.email)}<br>${esc(u.phone || '')}</dd></dl>${idCheckDetails(u)}${ownerClaims(u.id)}`, action: 'owner_verify', payload: { id: u.id }, done: ctx.rerender, label: 'Verify and activate', cls: 'btn-ok', toast: 'Owner verified and activated' }); }
         const review = e.target.closest('[data-owner-review]'); if (review) { const u = ownerAccounts.find(user => +user.id === +review.dataset.ownerReview); EH.modal({ title: 'Submitted ownership claim', html: `<h3>${esc(u.name)}</h3>${idCheckDetails(u)}${ownerClaims(u.id)}`, buttons: [{ label: 'Close', cls: 'btn-p' }] }); }
+        const claimCreate = e.target.closest('[data-claim-create]');
+        if (claimCreate) {
+          const u = ownerAccounts.find(user => +user.id === +claimCreate.dataset.claimCreate);
+          const claim = u && ownerRequests(u.id)[0];
+          if (u && claim) {
+            const { make, model } = parseMakeModel(claim.makeModel);
+            vehicleForm(null, ctx.rerender, { plate: claim.plate || '', mv: claim.mv || '', type: claim.vehicleType || '', make, model, reg: 'Active', regOwner: u.name, ownerId: u.id });
+          }
+        }
+        const history = e.target.closest('[data-vehicle-history]'); if (history) { const v = rows('vehicles').find(car => +car.id === +history.dataset.vehicleHistory); if (v) vehicleHistoryModal(v); }
         const edit = e.target.closest('[data-vehicle-edit]'); if (edit) vehicleForm(rows('vehicles').find(v => +v.id === +edit.dataset.vehicleEdit), ctx.rerender);
         const link = e.target.closest('[data-vehicle-link]'); if (link) linkForm(rows('vehicles').find(v => +v.id === +link.dataset.vehicleLink), ctx.rerender);
-        const unlink = e.target.closest('[data-vehicle-unlink]'); if (unlink) { const v = rows('vehicles').find(vehicle => +vehicle.id === +unlink.dataset.vehicleUnlink); confirmChange({ title: 'Unlink vehicle', html: `<p>Remove <b>${esc(vehicleLabel(v))}</b> from <b>${esc(userName(v.ownerId))}</b>'s linked vehicles? The vehicle and its enforcement history will be retained.</p>`, action: 'vehicle_link', payload: { vehicleId: v.id, ownerId: null }, done: ctx.rerender, label: 'Unlink vehicle' }); }
+        const unlink = e.target.closest('[data-vehicle-unlink]'); if (unlink) { const v = rows('vehicles').find(vehicle => +vehicle.id === +unlink.dataset.vehicleUnlink); confirmChange({ title: 'Unlink vehicle from owner?', html: `<p>Remove <b>${esc(vehicleLabel(v))}</b> from <b>${esc(userName(v.ownerId))}</b>'s linked vehicles? The vehicle record and its enforcement history will be kept.</p>`, action: 'vehicle_link', payload: { vehicleId: v.id, ownerId: null }, done: ctx.rerender, label: 'Unlink vehicle', cls: 'btn-d', toast: 'Vehicle unlinked from owner' }); }
       };
-      draw(ownerTab);
+      draw(ownerTab, initVerify);
     }
   };
   const audit = {
     title: 'Audit Logs',
     render(root) {
-      root.innerHTML = pageHead('Audit Logs', 'Account and record activity in chronological order.', `<button class="btn btn-g" id="export-audit">${I('download')} Export CSV</button>`) + '<div id="audit-table"></div>';
-      const table = EH.table($('#audit-table', root), { rows: () => rows('audit'), text: a => `${a.userName} ${a.action} ${a.desc} ${a.table} ${a.ip}`, placeholder: 'Search events, users or IP addresses', empty: 'No audit entries found', filters: [{ label: 'Action', options: [...new Set(rows('audit').map(a => a.action))], match: (a, value) => a.action === value }],
+      let groupFilter = 'all';
+      const matchesGroup = (a, g) => {
+        if (g === 'all') return true;
+        const act = String(a.action || '');
+        if (g === 'auth') return /LOGIN|LOGOUT|PASSWORD|REGISTER|ID_CHECK/.test(act);
+        if (g === 'citations') return /VIOLATION|SEARCH|REPORT|EMAIL/.test(act);
+        return /USER|OWNER|VEHICLE|TYPE|PERMISSION|SETTING/.test(act);
+      };
+      root.innerHTML = pageHead('Audit Logs', 'Account and record activity in chronological order.', `<button class="btn btn-g" id="export-audit">${I('download')} Export CSV</button>`) +
+        `<div class="chips" role="group" aria-label="Filter audit category" style="margin-bottom:16px">${[['all', 'All activity'], ['auth', 'Auth & Security'], ['citations', 'Enforcement & Mail'], ['admin', 'Administration']].map(([k, l], idx) => `<button type="button" class="chip ${idx === 0 ? 'on' : ''}" data-audit-cat="${k}" aria-pressed="${idx === 0}">${l}</button>`).join('')}</div><div id="audit-table"></div>`;
+      const table = EH.table($('#audit-table', root), { rows: () => rows('audit').filter(a => matchesGroup(a, groupFilter)), text: a => `${a.userName} ${a.action} ${a.desc} ${a.table} ${a.ip}`, placeholder: 'Search events, users or IP addresses', empty: 'No audit entries found', filters: [{ label: 'Action', options: [...new Set(rows('audit').map(a => a.action))], match: (a, value) => a.action === value }],
         columns: [
-          { label: 'Timestamp', sort: a => a.at, render: a => esc(EH.fmtDT(a.at)) }, { label: 'User', sort: a => a.userName || '', render: a => esc(a.userName || 'System') },
+          { label: 'Timestamp', sort: a => a.at, render: a => `<span title="${esc(EH.fmtDT(a.at))}">${esc(EH.fmtDT(a.at))}</span>` }, { label: 'User', sort: a => a.userName || '', render: a => esc(a.userName || 'System') },
           { label: 'Action', sort: a => a.action, render: a => badge(a.action.replace(/_/g, ' '), a.action.includes('FAILED') ? 'bad' : 'info') },
           { label: 'Details', render: a => esc(a.desc) }, { label: 'Target', render: a => `<span class="mono">${esc(a.table)}</span>` }, { label: 'IP address', render: a => `<span class="mono">${esc(a.ip)}</span>` }
         ] });
+      $$('[data-audit-cat]', root).forEach(btn => btn.onclick = () => {
+        groupFilter = btn.dataset.auditCat;
+        $$('[data-audit-cat]', root).forEach(b => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
+        table.refresh();
+      });
       $('#export-audit', root).onclick = () => downloadCSV('ehuli-audit.csv', ['Timestamp', 'User', 'Action', 'Details', 'Target', 'IP address'], table.rows().map(a => [a.at, a.userName || 'System', a.action, a.desc, a.table, a.ip]));
     }
   };
@@ -268,7 +399,14 @@
     async render(root, ctx) {
       root.innerHTML = pageHead('Email confirmations', 'Resolution confirmations for verified linked vehicle owners.', '<button class="btn btn-g" id="refresh-emails">Refresh</button><button class="btn btn-p" id="process-email">Send next queued email</button>') + '<p role="status">Loading email confirmations...</p>';
       const result = await EH.api('email_outbox');
+      const msgs = result.messages || [];
       root.innerHTML = pageHead('Email confirmations', 'Resolution confirmations for verified linked vehicle owners.', '<button class="btn btn-g" id="refresh-emails">Refresh</button><button class="btn btn-p" id="process-email">Send next queued email</button>') +
+        `<div class="grid g4" style="margin-bottom:18px">${[
+          { label: 'Queued / Pending', value: msgs.filter(m => m.status === 'Pending' || m.status === 'Sending').length, icon: 'clock', tone: 'warn' },
+          { label: 'Sent', value: msgs.filter(m => m.status === 'Sent').length, icon: 'check-circle', tone: 'ok' },
+          { label: 'Failed', value: msgs.filter(m => m.status === 'Failed').length, icon: 'alert', tone: 'bad' },
+          { label: 'Cancelled', value: msgs.filter(m => m.status === 'Cancelled').length, icon: 'x', tone: 'info' }
+        ].map(statCard).join('')}</div>` +
         `<p class="service-notice">${esc(result.configuration.message)}</p><p class="hint" style="margin-bottom:18px">Sent confirms acceptance by the email service. Check the recipient inbox and spam folder. Queued messages are retried by the email worker.</p><div id="email-table"></div><p class="field-error" id="email-error" role="alert"></p>`;
       EH.table($('#email-table', root), { rows: result.messages, text: e => `${e.citation} ${e.recipient} ${e.status}`, placeholder: 'Search citation or recipient', empty: 'No email confirmations yet', emptyHint: 'Mark a linked owner’s citation as Settled to queue a confirmation.',
         filters: [{ label: 'Status', options: ['Pending', 'Sending', 'Sent', 'Failed', 'Cancelled'], match: (e, status) => e.status === status }],
@@ -296,9 +434,76 @@
       root.onclick = event => { const button = event.target.closest('[data-email-retry]'); if (button) process(button, 'email_retry', { id: Number(button.dataset.emailRetry) }); };
     }
   };
-  EH.ready('admin', () => EH.mount({ role: 'admin', default: 'dashboard', nav: [
-    { section: 'Overview', items: [{ key: 'dashboard', label: 'Dashboard', icon: 'home' }] },
-    { section: 'Management', items: [{ key: 'users', label: 'User Accounts', icon: 'users' }, { key: 'roles', label: 'Roles & Permissions', icon: 'key' }, { key: 'owners', label: 'Owners & Vehicles', icon: 'user-check' }] },
-    { section: 'System', items: [{ key: 'audit', label: 'Audit Logs', icon: 'activity' }, { key: 'emails', label: 'Email confirmations', icon: 'mail' }, { key: 'settings', label: 'System Settings', icon: 'settings' }] }
-  ], views: { dashboard, users, roles, owners, audit, emails, settings } }));
+  const adminNotifications = () => {
+    const items = [];
+    const pendingOwners = rows('users').filter(u => u.role === 'owner' && u.verification !== 'Verified');
+    const pendingPersonnel = rows('users').filter(u => u.role === 'personnel' && u.status === 'Pending');
+    const unlinked = rows('vehicles').filter(v => !v.ownerId);
+    const failedLogins = rows('audit').filter(a => a.action === 'LOGIN_FAILED');
+    if (pendingOwners.length) {
+      items.push({
+        id: `admin-pending-owners-${pendingOwners.length}`,
+        title: `${pendingOwners.length} pending owner verification${pendingOwners.length === 1 ? '' : 's'}`,
+        desc: `Review submitted identity documents and vehicle ownership claims${pendingOwners[0]?.name ? ` (including ${pendingOwners[0].name})` : ''}.`,
+        time: pendingOwners[0]?.created ? EH.relTime(pendingOwners[0].created) : '',
+        icon: 'user-check',
+        tone: 'warn',
+        category: 'Action needed',
+        cta: 'Review owners',
+        onClick(ctx) { ownerTab = 'owners'; pendingOwnersFilter = 'Pending'; ctx.go('owners'); }
+      });
+    }
+    if (pendingPersonnel.length) {
+      items.push({
+        id: `admin-pending-personnel-${pendingPersonnel.length}`,
+        title: `${pendingPersonnel.length} pending personnel request${pendingPersonnel.length === 1 ? '' : 's'}`,
+        desc: `Confirm LTO/PNP agency credentials before activating access${pendingPersonnel[0]?.name ? ` (including ${pendingPersonnel[0].name})` : ''}.`,
+        time: pendingPersonnel[0]?.created ? EH.relTime(pendingPersonnel[0].created) : '',
+        icon: 'users',
+        tone: 'warn',
+        category: 'Action needed',
+        cta: 'Review accounts',
+        onClick(ctx) { pendingUsersFilter = 'Pending'; ctx.go('users'); }
+      });
+    }
+    if (failedLogins.length) {
+      items.push({
+        id: `admin-failed-logins-${failedLogins[0].id || failedLogins.length}`,
+        title: `${failedLogins.length} failed sign-in attempt${failedLogins.length === 1 ? '' : 's'} logged`,
+        desc: failedLogins[0]?.desc || 'Inspect security audit entries for unauthorized login attempts.',
+        time: EH.relTime(failedLogins[0].at),
+        icon: 'shield',
+        tone: 'bad',
+        category: 'Action needed',
+        cta: 'View audit logs',
+        href: '#/audit'
+      });
+    }
+    if (unlinked.length) {
+      items.push({
+        id: `admin-unlinked-vehicles-${unlinked.length}`,
+        title: `${unlinked.length} unlinked vehicle${unlinked.length === 1 ? '' : 's'}`,
+        desc: 'Vehicles registered in eHuli without a linked owner portal account.',
+        icon: 'car',
+        tone: 'info',
+        category: 'Updates',
+        cta: 'Manage vehicles',
+        onClick(ctx) { ownerTab = 'vehicles'; ctx.go('owners'); }
+      });
+    }
+    return items;
+  };
+  EH.ready('admin', () => EH.mount({ role: 'admin', default: 'dashboard',
+    notifications: adminNotifications,
+    nav: [
+      { section: 'Overview', items: [{ key: 'dashboard', label: 'Dashboard', icon: 'home' }] },
+      { section: 'Management', items: [
+        { key: 'users', label: 'User Accounts', icon: 'users', hot: true, pill: () => rows('users').filter(u => u.role === 'personnel' && u.status === 'Pending').length },
+        { key: 'roles', label: 'Roles & Permissions', icon: 'key' },
+        { key: 'owners', label: 'Owners & Vehicles', icon: 'user-check', hot: true, pill: () => rows('users').filter(u => u.role === 'owner' && u.verification !== 'Verified').length }
+      ] },
+      { section: 'System', items: [{ key: 'audit', label: 'Audit Logs', icon: 'activity' }, { key: 'emails', label: 'Email confirmations', icon: 'mail' }, { key: 'settings', label: 'System Settings', icon: 'settings' }] }
+    ],
+    views: { dashboard, users, roles, owners, audit, emails, settings }
+  }));
 })();

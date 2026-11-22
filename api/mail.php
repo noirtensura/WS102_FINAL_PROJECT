@@ -35,7 +35,7 @@ function queueResolutionEmail(int $violationId, int $historyId): ?int
     $record = row("SELECT v.citation,v.agency,v.status,c.plate,c.mv_file,u.id AS owner_id,u.email,u.full_name FROM violations v JOIN vehicles c ON c.id=v.vehicle_id JOIN users u ON u.id=c.owner_id JOIN role_groups g ON g.group_key=u.group_key WHERE v.id=? AND v.status='Settled' AND u.status='Active' AND u.verification='Verified' AND g.role='owner'", [$violationId]);
     if (!$record || !filter_var($record['email'], FILTER_VALIDATE_EMAIL)) { return null; }
     try { $config = mailConfiguration(); } catch (Throwable $error) { $config = ['baseUrl' => '']; }
-    $portal = $config['baseUrl'] !== '' ? rtrim((string) $config['baseUrl'], '/') . '/owner/index.html#/violations' : '';
+    $portal = $config['baseUrl'] !== '' ? rtrim((string) $config['baseUrl'], '/') . '/php/owner.php#/violations' : '';
     if (!filter_var($portal, FILTER_VALIDATE_URL) || !in_array(parse_url($portal, PHP_URL_SCHEME), ['http', 'https'], true)) { $portal = ''; }
     $subject = 'eHuli resolution confirmation: ' . $record['citation'];
     $body = "Hello {$record['full_name']},\n\nYour citation {$record['citation']} for vehicle " . ($record['plate'] ?: $record['mv_file']) . " has been marked Settled by authorized {$record['agency']} personnel.\n\nThis confirms the case status recorded in eHuli. It is not a payment receipt. Keep any official receipts and supporting documents issued by the agency.\n";

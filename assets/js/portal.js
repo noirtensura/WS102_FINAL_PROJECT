@@ -1,81 +1,235 @@
 /* eHuli - role-aware sign-in using secure server sessions. */
 (function () {
   const { $, $$, icon: I, esc } = EH;
-  EH.root = './';
-  const roles = {
-    admin: { label: 'Administrator', field: 'Username or official email', icon: 'shield', color: '#2A6F97' },
-    personnel: { label: 'LTO / PNP Personnel', field: 'Username, badge number or employee ID', icon: 'card-badge', color: '#2A6F97' },
-    owner: { label: 'Vehicle Owner', field: 'Username, license number or email', icon: 'id', color: '#15796E' }
+  EH.root = '../';
+
+  const accounts = {
+    owner: {
+      role: 'owner',
+      agency: null,
+      subtitle: 'ACCESS YOUR ACCOUNT',
+      label: 'Username or Email',
+      placeholder: 'Enter your username, license number, or email',
+      icon: 'user',
+      submit: 'Sign In'
+    },
+    lto: {
+      role: 'personnel',
+      agency: 'LTO',
+      subtitle: 'LTO PERSONNEL PORTAL',
+      label: 'Username or Badge ID',
+      placeholder: 'Enter your LTO username or badge ID',
+      icon: 'card-badge',
+      submit: 'Sign In as LTO Personnel'
+    },
+    pnp: {
+      role: 'personnel',
+      agency: 'PNP',
+      subtitle: 'PNP PERSONNEL PORTAL',
+      label: 'Username or Badge ID',
+      placeholder: 'Enter your PNP username or badge ID',
+      icon: 'card-badge',
+      submit: 'Sign In as PNP Personnel'
+    },
+    admin: {
+      role: 'admin',
+      agency: null,
+      subtitle: 'ADMINISTRATOR PORTAL',
+      label: 'Admin Username or Email',
+      placeholder: 'Enter your administrator username or email',
+      icon: 'shield',
+      submit: 'Sign In as Administrator'
+    }
   };
+
   const query = new URLSearchParams(location.search);
-  let remembered;
-  try { remembered = localStorage.getItem('ehuli.role'); } catch (_) {}
-  let role = roles[query.get('role')] ? query.get('role') : roles[remembered] ? remembered : 'admin';
-  let agency = query.get('agency') === 'PNP' ? 'PNP' : 'LTO';
-  let available = false, submitting = false;
-  const remember = $('#remember-role'), form = $('#auth-form'), status = $('#signin-status'), alert = $('#auth-alert');
+  let remembered = '';
+  try { remembered = localStorage.getItem('ehuli.role') || ''; } catch (_) {}
+
+  const resolveInitialAccount = () => {
+    const qRole = query.get('role');
+    const qAgency = query.get('agency');
+    if (qRole === 'admin') return 'admin';
+    if (qRole === 'owner') return 'owner';
+    if (qRole === 'personnel') return qAgency === 'PNP' ? 'pnp' : 'lto';
+    if (accounts[remembered]) return remembered;
+    if (remembered === 'personnel') return 'lto';
+    return 'owner';
+  };
+
+  let active = resolveInitialAccount();
+  let lastNonAdmin = active === 'admin' ? 'owner' : active;
+  let available = false;
+  let submitting = false;
+
+  const remember = $('#remember-role');
+  const form = $('#auth-form');
+  const status = $('#signin-status');
+  const alert = $('#auth-alert');
+  const pillGroup = $('#role-pill-group');
+  const adminBar = $('#admin-mode-bar');
+  const adminToggleBtn = $('#admin-toggle-btn');
+
   remember.checked = !!remembered;
+
   function savePreference() {
     try {
-      if (remember.checked) localStorage.setItem('ehuli.role', role);
+      if (remember.checked) localStorage.setItem('ehuli.role', active);
       else localStorage.removeItem('ehuli.role');
     } catch (_) {}
   }
+
   function controls() {
+    const cfg = accounts[active];
     $('#submit-btn').disabled = !available || submitting;
     $('#username-input').disabled = !available || submitting;
     $('#password-input').disabled = !available || submitting;
-    $$('.role-btn, [data-agency]').forEach(b => b.disabled = submitting);
+    $$('.ls-role-pill').forEach(btn => { btn.disabled = submitting; });
+    if (adminToggleBtn) adminToggleBtn.disabled = submitting;
     $('#submit-btn').setAttribute('aria-busy', String(submitting));
-    $('#btn-text').textContent = submitting ? 'Signing in...' : 'Sign in as ' + (role === 'personnel' ? agency + ' personnel' : roles[role].label.toLowerCase());
+    $('#btn-text').textContent = submitting ? 'Signing in...' : cfg.submit;
   }
+
   function render() {
-    const selected = roles[role];
-    $$('.role-btn').forEach(btn => { const active = btn.dataset.role === role; btn.classList.toggle('active', active); btn.setAttribute('aria-pressed', String(active)); });
-    $('#auth-panel').style.setProperty('--c', selected.color);
-    $('#form-badge').textContent = role === 'personnel' ? agency + ' PERSONNEL' : selected.label.toUpperCase();
-    $('#username-label').textContent = selected.field;
-    $('#username-input').placeholder = 'Enter your ' + (role === 'personnel' ? 'username or badge number' : role === 'owner' ? 'username, license number or email' : 'username or email');
-    $('#u-ic').innerHTML = I(selected.icon);
-    const bar = $('#preset-bar');
-    bar.hidden = role !== 'personnel';
-    bar.innerHTML = role === 'personnel' ? ['LTO', 'PNP'].map(a => `<button type="button" class="preset-pill ${a === agency ? 'on' : ''}" data-agency="${a}" aria-pressed="${a === agency}"><img src="${EH.agencyImg(a)}" alt="">${a} personnel</button>`).join('') : '';
-    $('#bottom-action').innerHTML = role === 'admin' ? '<p class="hint">Administrator accounts are managed internally.</p>' : `<a class="auth-forgot" href="${role}/register.html${role === 'personnel' ? '?agency=' + agency : ''}">${role === 'owner' ? 'Register as a vehicle owner' : 'Request personnel access'} ${I('arrow-right', 'sm')}</a>`;
-    controls(); savePreference();
+    const cfg = accounts[active];
+    const isAdmin = active === 'admin';
+    if (!isAdmin) lastNonAdmin = active;
+
+    if (pillGroup) pillGroup.hidden = isAdmin;
+    if (adminBar) adminBar.hidden = !isAdmin;
+
+    $$('.ls-role-pill').forEach(btn => {
+      const on = btn.dataset.account === active;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+
+    $('#form-badge').textContent = cfg.subtitle;
+    $('#username-label').textContent = cfg.label;
+    $('#username-input').placeholder = cfg.placeholder;
+    $('#u-ic').innerHTML = I(cfg.icon, 'sm');
+
+    if (adminToggleBtn) {
+      adminToggleBtn.innerHTML = isAdmin
+        ? `<span>&#8592; Back to Owner / Personnel Login</span>`
+        : `<span>System Administrator Login</span><span class="ls-ext-arrow" aria-hidden="true">&#8599;</span>`;
+    }
+
+    if (isAdmin) {
+      $('#bottom-action').innerHTML = '<span class="ls-reg-muted">Administrator accounts are managed internally.</span>';
+    } else if (active === 'owner') {
+      $('#bottom-action').innerHTML = `<span>New vehicle owner?</span> <a class="ls-reg-link" href="owner-register.php">Create an account</a>`;
+    } else {
+      $('#bottom-action').innerHTML = `<span>New ${cfg.agency} officer?</span> <a class="ls-reg-link" href="personnel-register.php?agency=${cfg.agency}">Request personnel access</a>`;
+    }
+
+    controls();
+    savePreference();
   }
-  function changeSelection(update) {
-    update(); $('#username-input').value = ''; $('#password-input').value = ''; alert.innerHTML = ''; render();
+
+  function switchAccount(next, focusInput = true) {
+    if (!accounts[next]) return;
+    active = next;
+    $('#username-input').value = '';
+    $('#password-input').value = '';
+    alert.innerHTML = '';
+    render();
+    if (focusInput && available) $('#username-input').focus();
   }
-  $$('.role-btn').forEach(btn => btn.onclick = () => changeSelection(() => { role = btn.dataset.role; }));
-  $('#preset-bar').onclick = e => { const button = e.target.closest('[data-agency]'); if (button) changeSelection(() => { agency = button.dataset.agency; }); };
+
+  $$('.ls-role-pill').forEach(btn => {
+    btn.onclick = () => switchAccount(btn.dataset.account);
+  });
+
+  if (adminToggleBtn) {
+    adminToggleBtn.onclick = () => switchAccount(active === 'admin' ? lastNonAdmin : 'admin');
+  }
+  const exitAdminBtn = $('#exit-admin-btn');
+  if (exitAdminBtn) {
+    exitAdminBtn.onclick = () => switchAccount(lastNonAdmin);
+  }
+
   remember.onchange = savePreference;
+
   form.onsubmit = async e => {
-    e.preventDefault(); if (!available || submitting || !form.reportValidity()) return;
-    alert.innerHTML = ''; submitting = true; controls();
+    e.preventDefault();
+    if (!available || submitting || !form.reportValidity()) return;
+    const cfg = accounts[active];
+    alert.innerHTML = '';
+    submitting = true;
+    controls();
     try {
-      const result = await EH.api('login', { method: 'POST', body: { identifier: $('#username-input').value.trim(), password: $('#password-input').value, role, ...(role === 'personnel' ? { agency } : {}) } });
-      await EH.loadSession(); savePreference();
+      const body = {
+        identifier: $('#username-input').value.trim(),
+        password: $('#password-input').value,
+        role: cfg.role,
+        ...(cfg.agency ? { agency: cfg.agency } : {})
+      };
+      const result = await EH.api('login', { method: 'POST', body });
+      await EH.loadSession();
+      savePreference();
       location.assign(EH.workspaceURL(result.user || EH.user));
     } catch (error) {
-      alert.innerHTML = `<div class="err-box" role="alert">${I('alert')}<span>${esc(error.message)}</span></div>`;
+      alert.innerHTML = `<div class="err-box" role="alert">${I('alert', 'sm')}<span>${esc(error.message)}</span></div>`;
       if (error.status === 403) { try { await EH.loadSession(); } catch (_) {} }
-    } finally { submitting = false; controls(); }
+    } finally {
+      submitting = false;
+      controls();
+    }
   };
-  $('#forgot-link').onclick = () => EH.modal({ title: 'Password recovery', size: 'sm', html: '<p class="muted">Contact your account administrator to verify your identity and request a password reset.</p>', buttons: [{ label: 'Close', cls: 'btn-p' }] });
+
+  $('#forgot-link').onclick = () => EH.modal({
+    title: 'Password recovery',
+    size: 'sm',
+    html: '<p class="muted">Contact your account administrator to verify your identity and request a password reset.</p>',
+    buttons: [{ label: 'Close', cls: 'btn-p' }]
+  });
+
   $('#portal-theme-btn').onclick = EH.toggleTheme;
-  $('#r-ic-1').innerHTML = I('shield'); $('#r-ic-3').innerHTML = I('car'); $('#p-ic').innerHTML = I('lock'); $('#btn-lock').innerHTML = I('lock', 'sm');
-  ['#priv-ic', '#priv-ic-m', '#prohib-ic'].forEach(id => { if ($(id)) $(id).innerHTML = I('shield', 'sm'); });
-  $('#eye-btn').innerHTML = I('eye');
+  $('#pill-ic-owner').innerHTML = I('car', 'sm');
+  $('#admin-ic').innerHTML = I('shield', 'sm');
+  $('#p-ic').innerHTML = I('lock', 'sm');
+  $('#eye-btn').innerHTML = I('eye', 'sm');
+
   $('#eye-btn').onclick = () => {
-    const input = $('#password-input'), show = input.type === 'password'; input.type = show ? 'text' : 'password';
-    $('#eye-btn').innerHTML = I(show ? 'eye-off' : 'eye'); $('#eye-btn').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    const input = $('#password-input');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    $('#eye-btn').innerHTML = I(show ? 'eye-off' : 'eye', 'sm');
+    $('#eye-btn').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   };
-  if (query.has('out')) alert.innerHTML = `<div class="info-box" role="status">${I('check-circle')}<span>You have signed out.</span></div>`;
-  else if (query.has('expired')) alert.innerHTML = `<div class="info-box" role="status">${I('lock')}<span>Your session has ended. Please sign in again.</span></div>`;
-  else if (query.has('denied')) alert.innerHTML = `<div class="info-box" role="status">${I('lock')}<span>Sign in to access your workspace.</span></div>`;
-  render(); EH.syncThemeUI();
+
+  const pwInput = $('#password-input');
+  const capsNote = document.createElement('p');
+  capsNote.className = 'caps-warn';
+  capsNote.hidden = true;
+  capsNote.setAttribute('role', 'status');
+  capsNote.innerHTML = `${I('alert', 'sm')}<span>Caps Lock is on</span>`;
+  pwInput.closest('.ls-field').appendChild(capsNote);
+  const checkCaps = e => { if (e.getModifierState) capsNote.hidden = !e.getModifierState('CapsLock'); };
+  pwInput.addEventListener('keydown', checkCaps);
+  pwInput.addEventListener('keyup', checkCaps);
+  pwInput.addEventListener('blur', () => { capsNote.hidden = true; });
+
+  if (query.has('out')) {
+    alert.innerHTML = `<div class="info-box" role="status">${I('check-circle', 'sm')}<span>You have signed out.</span></div>`;
+  } else if (query.has('expired')) {
+    alert.innerHTML = `<div class="info-box" role="status">${I('lock', 'sm')}<span>Your session has ended. Please sign in again.</span></div>`;
+  } else if (query.has('denied')) {
+    alert.innerHTML = `<div class="info-box" role="status">${I('lock', 'sm')}<span>Sign in to access your workspace.</span></div>`;
+  }
+
+  render();
+  EH.syncThemeUI();
+
   EH.loadSession().then(session => {
     if (session.user) { location.replace(EH.workspaceURL(session.user)); return; }
-    available = true; status.hidden = true; controls();
-  }).catch(error => { status.textContent = error.message; status.setAttribute('role', 'alert'); controls(); });
+    available = true;
+    status.hidden = true;
+    controls();
+  }).catch(error => {
+    status.textContent = error.message;
+    status.setAttribute('role', 'alert');
+    controls();
+  });
 })();

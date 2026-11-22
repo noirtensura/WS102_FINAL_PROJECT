@@ -1,3 +1,7 @@
+<?php
+declare(strict_types=1);
+header('Content-Type: text/html; charset=utf-8');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,8 +10,8 @@
   <meta name="theme-color" content="#0B132B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Vehicle Owner · eHuli</title>
-  <meta name="description" content="eHuli vehicle owner portal: view your verified vehicles, violation history, case status and settlement instructions.">
+  <title>Administrator · eHuli</title>
+  <meta name="description" content="eHuli Administrator workspace: user accounts, roles and permissions, audit logs and system settings.">
   <link rel="icon" type="image/webp" href="../assets/images/ehuli-icon.webp">
   <link rel="apple-touch-icon" href="../assets/images/ehuli-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,9 +20,8 @@
   <link rel="stylesheet" href="../assets/css/ehuli.css">
 </head>
 <body>
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/core.js"></script>
-<script src="../assets/js/settlement-offices.js"></script>
-<script src="../assets/js/owner.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="../assets/js/admin.js"></script>
 </body>
 </html>

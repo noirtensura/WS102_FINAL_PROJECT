@@ -24,7 +24,7 @@
     const ensureSameUser = () => {
       if (requestUserId === null || EH.user?.id === requestUserId) return;
       const message = EH.user ? 'Your account changed in another tab. Reload the page and try again.' : 'Your session has ended. Please sign in again.';
-      location.replace(EH.user ? EH.workspaceURL(EH.user) : new URL('index.html?expired=1', EH.baseURL));
+      location.replace(EH.user ? EH.workspaceURL(EH.user) : EH.landingURL('expired=1'));
       throw new ApiError(message, 419);
     };
     if (method !== 'GET' && !EH.csrfToken) {
@@ -68,7 +68,7 @@
         }
         if (response.status === 401 && EH.user && !['login', 'session', 'register'].includes(action)) {
           EH.user = null;
-          location.replace(new URL('index.html?expired=1', EH.baseURL));
+          location.replace(EH.landingURL('expired=1'));
         }
         throw new ApiError(message, response.status, result.error && result.error.fields || {});
       }
@@ -95,26 +95,27 @@
     if (Array.isArray(result.municipalities) && result.municipalities.length) EH.MUNICIPALITIES = result.municipalities;
     return result;
   };
-  EH.workspaceURL = user => new URL(user.role + '/index.html', EH.baseURL).href;
+  EH.landingURL = (query = '') => new URL('php/ehuli.php' + (query ? '?' + query : ''), EH.baseURL).href;
+  EH.workspaceURL = user => new URL('php/' + user.role + '.php', EH.baseURL).href;
   EH.can = key => !!(EH.user && EH.data.permissions.some(p => p.key === key && p[EH.user.group]));
   EH.ready = async (role, callback) => {
     document.body.innerHTML = '<main class="boot-state"><p role="status">Loading your workspace...</p></main>';
     try {
       await EH.loadSession();
-      if (!EH.user) { location.replace(new URL('index.html?denied=' + role, EH.baseURL)); return; }
+      if (!EH.user) { location.replace(EH.landingURL('denied=' + role)); return; }
       if (EH.user.role !== role) { location.replace(EH.workspaceURL(EH.user)); return; }
       await EH.reload();
       await callback();
     } catch (error) {
-      if (error.status === 401) { location.replace(new URL('index.html?expired=1', EH.baseURL)); return; }
-      document.body.innerHTML = `<main class="boot-state"><div class="card card-b"><h1>Unable to open workspace</h1><p class="muted">${EH.esc(error.message)}</p><div class="row wrap"><button class="btn btn-p" id="retry-workspace">Try again</button><a class="btn btn-g" href="${new URL('index.html', EH.baseURL).href}">Back to sign in</a></div></div></main>`;
+      if (error.status === 401) { location.replace(EH.landingURL('expired=1')); return; }
+      document.body.innerHTML = `<main class="boot-state"><div class="card card-b"><h1>Unable to open workspace</h1><p class="muted">${EH.esc(error.message)}</p><div class="row wrap"><button class="btn btn-p" id="retry-workspace">Try again</button><a class="btn btn-g" href="${EH.landingURL()}">Back to sign in</a></div></div></main>`;
       document.querySelector('#retry-workspace').onclick = () => location.reload();
     }
   };
   EH.logout = async () => {
     await EH.api('logout', { method: 'POST' });
     EH.user = null; EH.csrfToken = '';
-    location.replace(new URL('index.html?out=1', EH.baseURL));
+    location.replace(EH.landingURL('out=1'));
   };
   EH.csv = (filename, rows) => {
     const safeCell = value => {
