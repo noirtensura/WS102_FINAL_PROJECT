@@ -657,10 +657,15 @@
             drawOffices();
             EH.toast(`Sorted offices nearest to ${nearest.name}, Antique`);
           },
-          () => {
+          error => {
             gpsBtn.disabled = false;
             gpsBtn.removeAttribute('aria-busy');
-            EH.toast('Unable to read your location. Select a municipality in Antique to find nearby offices.', 'warn');
+            const message = error && error.code === 1
+              ? 'Location permission was denied. Select a municipality in Antique to find nearby offices.'
+              : error && error.code === 3
+                ? 'Location request timed out. Select a municipality in Antique to find nearby offices.'
+                : 'Unable to read your location. Select a municipality in Antique to find nearby offices.';
+            EH.toast(message, 'warn');
           },
           { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
         );

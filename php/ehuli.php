@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-header('Content-Type: text/html; charset=utf-8');
+require_once dirname(__DIR__) . '/config/headers.php';
+ehuli_send_page_headers();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -17,18 +18,56 @@ header('Content-Type: text/html; charset=utf-8');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/ehuli.css">
+  <link rel="stylesheet" href="../assets/css/ehuli.css?v=<?= (int) @filemtime(dirname(__DIR__) . '/assets/css/ehuli.css') ?>">
 </head>
 <body>
   <div class="land-split">
     <!-- Left Half: Deep Midnight Navy Brand & Inter-Agency Showcase -->
     <section class="ls-hero" aria-label="About eHuli">
-      <!-- Subtle Architectural Road & Street-Grid Watermark -->
+      <!-- Animated Midnight Aurora, Tactical Grid Mesh & Floating Telemetry Sparks -->
+      <div class="ls-hero-mesh" aria-hidden="true"></div>
+      <div class="ls-hero-glow ls-hero-glow-a" aria-hidden="true"></div>
+      <div class="ls-hero-glow ls-hero-glow-b" aria-hidden="true"></div>
+      <div class="ls-hero-glow ls-hero-glow-c" aria-hidden="true"></div>
+      <div class="ls-hero-sparks" aria-hidden="true">
+        <span class="ls-spark ls-spark-1"></span>
+        <span class="ls-spark ls-spark-2"></span>
+        <span class="ls-spark ls-spark-3"></span>
+        <span class="ls-spark ls-spark-4"></span>
+        <span class="ls-spark ls-spark-5"></span>
+        <span class="ls-spark ls-spark-6"></span>
+      </div>
       <svg class="ls-road-art" viewBox="0 0 720 820" fill="none" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-        <g stroke="#93C5FD" stroke-opacity="0.11" stroke-width="1.4">
+        <defs>
+          <linearGradient id="lsPulseBlue" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#7DD3FC" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.15"/>
+          </linearGradient>
+          <linearGradient id="lsPulseAmber" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#FCD34D" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.15"/>
+          </linearGradient>
+          <linearGradient id="lsPulseCross" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#93C5FD" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.15"/>
+          </linearGradient>
+          <filter id="lsSoftGlow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="3.4" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Base Architectural Road & Street-Grid -->
+        <g stroke="#93C5FD" stroke-opacity="0.18" stroke-width="1.45">
           <path d="M-20 790 C130 620, 340 490, 740 310" stroke-width="2.2"/>
           <path d="M40 830 C190 655, 395 530, 745 360" stroke-width="1.6"/>
-          <path d="M12 810 C162 638, 368 510, 742 335" stroke-dasharray="14 14" stroke-width="1.6" stroke-opacity="0.18"/>
+          <path class="ls-road-dash" d="M12 810 C162 638, 368 510, 742 335" stroke-dasharray="14 14" stroke-width="1.9" stroke-opacity="0.38"/>
           <path d="M190 830 L740 500"/>
           <path d="M310 830 L740 572"/>
           <path d="M435 830 L740 646"/>
@@ -39,6 +78,38 @@ header('Content-Type: text/html; charset=utf-8');
           <path d="M205 685 L315 805"/>
           <path d="M460 585 L590 715"/>
           <path d="M565 515 L710 662"/>
+          <!-- Upper Distant Horizon Arc -->
+          <path d="M120 -20 C310 95, 510 145, 740 165" stroke-opacity="0.1" stroke-width="1.2"/>
+        </g>
+
+        <!-- Flowing Traffic Light-Trails along Curved Highway & Grid Corridors -->
+        <g filter="url(#lsSoftGlow)" stroke-linecap="round">
+          <path class="ls-road-pulse ls-pulse-1" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="url(#lsPulseBlue)" stroke-width="3.2"/>
+          <path class="ls-road-pulse ls-pulse-2" pathLength="100" d="M745 360 C395 530, 190 655, 40 830" stroke="url(#lsPulseAmber)" stroke-width="2.6"/>
+          <path class="ls-road-pulse ls-pulse-3" pathLength="100" d="M190 830 L740 500" stroke="url(#lsPulseBlue)" stroke-width="2.4"/>
+          <path class="ls-road-pulse ls-pulse-4" pathLength="100" d="M385 525 L555 700" stroke="url(#lsPulseCross)" stroke-width="2.1"/>
+          <path class="ls-road-pulse ls-pulse-5" pathLength="100" d="M310 830 L740 572" stroke="url(#lsPulseAmber)" stroke-width="2.1"/>
+          <path class="ls-road-pulse ls-pulse-6" pathLength="100" d="M120 -20 C310 95, 510 145, 740 165" stroke="url(#lsPulseBlue)" stroke-width="2"/>
+        </g>
+
+        <!-- Monitoring Checkpoint Intersection Nodes -->
+        <g class="ls-road-nodes">
+          <g class="ls-node ls-node-1">
+            <circle class="ls-node-ring" cx="491" cy="459" r="3.2"/>
+            <circle class="ls-node-core" cx="491" cy="459" r="2.8"/>
+          </g>
+          <g class="ls-node ls-node-2">
+            <circle class="ls-node-ring" cx="388" cy="711" r="3.2"/>
+            <circle class="ls-node-core" cx="388" cy="711" r="2.6"/>
+          </g>
+          <g class="ls-node ls-node-3">
+            <circle class="ls-node-ring" cx="500" cy="644" r="3.2"/>
+            <circle class="ls-node-core" cx="500" cy="644" r="2.6"/>
+          </g>
+          <g class="ls-node ls-node-4">
+            <circle class="ls-node-ring" cx="616" cy="575" r="3.2"/>
+            <circle class="ls-node-core" cx="616" cy="575" r="2.6"/>
+          </g>
         </g>
       </svg>
 

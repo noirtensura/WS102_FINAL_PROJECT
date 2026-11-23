@@ -838,10 +838,19 @@
     });
     window.addEventListener('resize', () => { if (innerWidth > 980) tog(false); });
     const host = EH.$('#view-content');
-    const ctx = { agency, go: k => { location.hash = '#/' + k; }, rerender: () => route() };
-    let renderSequence = 0;
+    let renderSequence = 0, renderedHash = null;
+    const ctx = {
+      agency,
+      go: k => {
+        const nextHash = '#/' + k;
+        if (location.hash !== nextHash) location.hash = nextHash;
+        route();
+      },
+      rerender: () => route()
+    };
     async function route() {
       const sequence = ++renderSequence;
+      renderedHash = location.hash;
       const key = location.hash.replace(/^#\//, '').split('?')[0] || cfg.default;
       const activeKey = Object.prototype.hasOwnProperty.call(cfg.views, key) ? key : cfg.default;
       const view = cfg.views[activeKey];
@@ -873,7 +882,10 @@
       if (location.hash) { const heading = EH.$('h1', root); if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); } }
       syncNavPills();
     }
-    window.addEventListener('hashchange', route); route();
+    window.addEventListener('hashchange', () => {
+      if (location.hash !== renderedHash) route();
+    });
+    route();
   };
 
   /* ---------- shared form bits ---------- */

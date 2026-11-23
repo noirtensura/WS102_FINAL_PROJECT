@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 // Copy to mail.local.php. This local file is ignored by Git and blocked by Apache.
 return [
     'host' => 'smtp.gmail.com', 'port' => 587, 'security' => 'tls',

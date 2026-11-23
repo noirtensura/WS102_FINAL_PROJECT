@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/config/headers.php';
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/actions.php';
 
@@ -8,10 +9,7 @@ ini_set('display_errors', '0');
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 ini_set('session.gc_maxlifetime', '7200');
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, private');
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: same-origin');
+ehuli_send_api_headers();
 
 function respond(mixed $data, int $status = 200): never
 {

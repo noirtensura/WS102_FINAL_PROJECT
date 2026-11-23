@@ -1,10 +1,14 @@
 DirectoryIndex index.php ehuli.php
 Options -Indexes
-<FilesMatch "^(ehuli\.md|IDENTITY_VERIFICATION\.md|package(-lock)?\.json|composer\.(json|lock))$">
+<FilesMatch "^(AGENTS\.md|ehuli\.md|IDENTITY_VERIFICATION\.md|package(-lock)?\.json|composer\.(json|lock)|\.env(\..*)?)$">
     Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set Referrer-Policy "same-origin"
-    Header always set X-Frame-Options "SAMEORIGIN"
+    Header setifempty X-Content-Type-Options "nosniff"
+    Header setifempty Referrer-Policy "same-origin"
+    Header setifempty X-Frame-Options "SAMEORIGIN"
+    Header setifempty Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
 </IfModule>

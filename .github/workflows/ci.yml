@@ -1,0 +1,95 @@
+name: eHuli CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, Security, Schema & Integration Suite
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: ehuli
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_mysql, openssl, curl, fileinfo, mbstring
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction
+
+      - name: Lint all PHP files
+        run: |
+          find . -path ./.git -prune -o -path ./vendor -prune -o -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Check JavaScript syntax
+        run: |
+          for file in assets/js/*.js tests/*.cjs; do
+            node --check "$file"
+          done
+
+      - name: Run browser API client unit tests
+        run: node tests/api_client_smoke.cjs
+
+      - name: Run isolated backend, email, and identity integration suites
+        env:
+          EHULI_DB_HOST: 127.0.0.1
+          EHULI_DB_PORT: '3306'
+          EHULI_DB_NAME: ehuli
+          EHULI_DB_USER: root
+          EHULI_DB_PASSWORD: ''
+        run: |
+          python3 tests/backend_smoke.py
+          python3 tests/email_smoke.py
+          python3 tests/identity_smoke.py
+
+      - name: Import schema, verify idempotent migrations, and run system audit
+        env:
+          EHULI_DB_HOST: 127.0.0.1
+          EHULI_DB_PORT: '3306'
+          EHULI_DB_NAME: ehuli
+          EHULI_DB_USER: root
+          EHULI_DB_PASSWORD: ''
+          EHULI_TEST_URL: 'http://127.0.0.1:8080/'
+        run: |
+          mysql -h 127.0.0.1 -u root < database/ehuli.sql
+          mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261101_email_outbox.sql
+          mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261113_identity_check.sql
+          mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261113_identity_check.sql
+          php -S 127.0.0.1:8080 -t . >/tmp/ehuli-server.log 2>&1 &
+          sleep 2
+          php tests/verify_system.php
