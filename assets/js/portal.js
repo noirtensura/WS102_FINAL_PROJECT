@@ -61,6 +61,7 @@
   let lastNonAdmin = active === 'admin' ? 'owner' : active;
   let available = false;
   let submitting = false;
+  let signedIn = false;
 
   const remember = $('#remember-role');
   const form = $('#auth-form');
@@ -81,13 +82,15 @@
 
   function controls() {
     const cfg = accounts[active];
-    $('#submit-btn').disabled = !available || submitting;
-    $('#username-input').disabled = !available || submitting;
-    $('#password-input').disabled = !available || submitting;
-    $$('.ls-role-pill').forEach(btn => { btn.disabled = submitting; });
-    if (adminToggleBtn) adminToggleBtn.disabled = submitting;
+    const locked = !available || submitting || signedIn;
+    $('#submit-btn').disabled = locked;
+    $('#username-input').disabled = locked;
+    $('#password-input').disabled = locked;
+    $$('.ls-role-pill').forEach(btn => { btn.disabled = submitting || signedIn; });
+    if (adminToggleBtn) adminToggleBtn.disabled = submitting || signedIn;
     $('#submit-btn').setAttribute('aria-busy', String(submitting));
-    $('#btn-text').textContent = submitting ? 'Signing in...' : cfg.submit;
+    const btnText = $('#btn-text');
+    if (btnText) btnText.textContent = signedIn ? 'Signed in' : submitting ? 'Signing in...' : cfg.submit;
   }
 
   function render() {
@@ -155,6 +158,7 @@
     e.preventDefault();
     if (!available || submitting || !form.reportValidity()) return;
     const cfg = accounts[active];
+    const submitBtn = $('#submit-btn');
     alert.innerHTML = '';
     submitting = true;
     controls();
@@ -168,9 +172,19 @@
       const result = await EH.api('login', { method: 'POST', body });
       await EH.loadSession();
       savePreference();
+      signedIn = true;
+      alert.innerHTML = `<div class="ok-box" role="status">${I('check-circle', 'sm')}<span>Signed in successfully. Opening your workspace...</span></div>`;
+      submitBtn.classList.remove('is-btn-err');
+      submitBtn.classList.add('is-btn-ok');
+      const btnText = $('#btn-text');
+      if (btnText) btnText.textContent = 'Signed in';
+      EH.toast('Signed in successfully', 'ok');
       location.assign(EH.workspaceURL(result.user || EH.user));
     } catch (error) {
-      alert.innerHTML = `<div class="err-box" role="alert">${I('alert', 'sm')}<span>${esc(error.message)}</span></div>`;
+      const msg = error.message || 'Unable to sign in. Please check your credentials.';
+      alert.innerHTML = `<div class="err-box" role="alert">${I('x-circle', 'sm')}<span>${esc(msg)}</span></div>`;
+      EH.btnState(submitBtn, 'err');
+      EH.toast(msg, 'err');
       if (error.status === 403) { try { await EH.loadSession(); } catch (_) {} }
     } finally {
       submitting = false;
@@ -212,9 +226,9 @@
   pwInput.addEventListener('blur', () => { capsNote.hidden = true; });
 
   if (query.has('out')) {
-    alert.innerHTML = `<div class="info-box" role="status">${I('check-circle', 'sm')}<span>You have signed out.</span></div>`;
+    alert.innerHTML = `<div class="ok-box" role="status">${I('check-circle', 'sm')}<span>You have signed out.</span></div>`;
   } else if (query.has('expired')) {
-    alert.innerHTML = `<div class="info-box" role="status">${I('lock', 'sm')}<span>Your session has ended. Please sign in again.</span></div>`;
+    alert.innerHTML = `<div class="warn-box" role="status">${I('lock', 'sm')}<span>Your session has ended. Please sign in again.</span></div>`;
   } else if (query.has('denied')) {
     alert.innerHTML = `<div class="info-box" role="status">${I('lock', 'sm')}<span>Sign in to access your workspace.</span></div>`;
   }
@@ -228,8 +242,9 @@
     status.hidden = true;
     controls();
   }).catch(error => {
-    status.textContent = error.message;
-    status.setAttribute('role', 'alert');
+    const msg = error.message || 'Unable to connect to the authentication service.';
+    EH.setFeedback(status, 'err', msg);
+    EH.toast(msg, 'err');
     controls();
   });
 })();

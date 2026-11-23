@@ -57,7 +57,7 @@
     const doneCount = steps.filter(([, ok]) => ok).length;
     progressHost.innerHTML = `<div class="reg-prog-head"><span>Form progress</span><b>${doneCount} / ${steps.length}</b></div><div class="reg-prog-bar"><i style="width:${Math.round((doneCount / steps.length) * 100)}%"></i></div><ul class="reg-prog-list">${steps.map(([label, ok]) => `<li class="${ok ? 'ok' : ''}">${I(ok ? 'check-circle' : 'clock', 'sm')}<span>${esc(label)}</span></li>`).join('')}</ul>`;
   };
-  const clearIdentity = () => { identityToken = ''; identityRevision++; checkResult.textContent = ''; updateProgress(); };
+  const clearIdentity = () => { identityToken = ''; identityRevision++; checkResult.innerHTML = ''; updateProgress(); };
   const updateIdType = () => {
     if (!idType || !idType.isConnected) return;
     const needsBack = idType.value !== 'passport';
@@ -83,12 +83,14 @@
     const inputs = [$('#full-name'), ...(role === 'owner' ? [$('#license')] : []), idFront, ...(idType.value !== 'passport' ? [idBack] : []), idConsent];
     for (const input of inputs) if (!input.reportValidity()) return;
     if (!idFront.files.length || (idType.value !== 'passport' && !idBack.files.length) || !idConsent.checked) {
-      checkResult.textContent = 'Choose the required ID photos and agree to the document check.'; return;
+      const msg = 'Choose the required ID photos and agree to the document check.';
+      EH.setFeedback(checkResult, 'err', msg); EH.btnState(checkButton, 'err'); EH.toast(msg, 'err'); return;
     }
     for (const input of [idFront, ...(idType.value !== 'passport' ? [idBack] : [])]) {
       const file = input.files[0];
       if (!['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > identity.maxFileBytes) {
-        checkResult.textContent = 'Use a JPEG or PNG photo up to 2 MB for each side.'; input.focus(); return;
+        const msg = 'Use a JPEG or PNG photo up to 2 MB for each side.';
+        EH.setFeedback(checkResult, 'err', msg); EH.btnState(checkButton, 'err'); EH.toast(msg, 'err'); input.focus(); return;
       }
     }
     const body = new FormData();
@@ -97,15 +99,27 @@
     if (idType.value !== 'passport') body.append('backImage', idBack.files[0]);
     const revision = identityRevision;
     checking = true; checkButton.disabled = true; submit.disabled = true; checkButton.setAttribute('aria-busy', 'true');
-    checkResult.textContent = 'Checking your ID document...';
+    EH.setFeedback(checkResult, 'info', 'Checking your ID document...');
     try {
       const result = await EH.api('identity_check', { method: 'POST', body, timeout: 60000 });
-      if (identityRevision !== revision) { checkResult.textContent = 'Your ID details changed during the check. Check the document again.'; return; }
+      if (identityRevision !== revision) {
+        const msg = 'Your ID details changed during the check. Check the document again.';
+        EH.setFeedback(checkResult, 'warn', msg); EH.toast(msg, 'warn'); return;
+      }
       identityToken = result.token;
-      checkResult.textContent = `${result.check.status}: ${result.check.message} Submit your registration for administrator review.`;
+      const passed = String(result.check.status || '').toLowerCase() === 'passed';
+      const detailMsg = `${result.check.status}: ${result.check.message} Submit your registration for administrator review.`;
+      EH.setFeedback(checkResult, passed ? 'ok' : 'warn', detailMsg);
+      EH.btnState(checkButton, passed ? 'ok' : 'idle', passed ? 'ID Verified' : '');
+      EH.toast(passed ? 'ID document check passed.' : 'ID check submitted for administrator review.', passed ? 'ok' : 'warn');
       updateProgress();
     } catch (error) {
-      if (identityRevision === revision) checkResult.textContent = error.message;
+      if (identityRevision === revision) {
+        const msg = error.message || 'ID document check failed. Please try again.';
+        EH.setFeedback(checkResult, 'err', msg);
+        EH.btnState(checkButton, 'err');
+        EH.toast(msg, 'err');
+      }
     } finally { checking = false; checkButton.disabled = false; checkButton.removeAttribute('aria-busy'); submit.disabled = !ready || sending; }
   };
   let agency = null;
@@ -116,14 +130,20 @@
     $('#municipality').insertAdjacentHTML('beforeend', EH.MUNICIPALITIES.map(m => `<option>${esc(m)}</option>`).join(''));
     const updateLink = () => { $('#back-to-signin').href = 'ehuli.php?role=personnel&agency=' + agency.value; };
     agency.onchange = updateLink;
-    form.onreset = () => { clearIdentity(); resetPwMeter(); setTimeout(() => { agency.value = initialAgency; errorBox.textContent = ''; updateLink(); updateIdType(); updateProgress(); }, 0); };
+    form.onreset = () => { clearIdentity(); resetPwMeter(); setTimeout(() => { agency.value = initialAgency; errorBox.innerHTML = ''; updateLink(); updateIdType(); updateProgress(); }, 0); };
     updateLink();
-  } else form.onreset = () => { errorBox.textContent = ''; clearIdentity(); resetPwMeter(); setTimeout(() => { updateIdType(); updateProgress(); }, 0); };
+  } else form.onreset = () => { errorBox.innerHTML = ''; clearIdentity(); resetPwMeter(); setTimeout(() => { updateIdType(); updateProgress(); }, 0); };
   form.onsubmit = async event => {
     event.preventDefault(); if (!ready || sending || checking || !form.reportValidity()) return;
-    errorBox.textContent = '';
-    if ($('#register-password').value !== $('#register-confirm').value) { errorBox.textContent = 'The passwords do not match.'; $('#register-confirm').focus(); return; }
-    if (identity.enabled && identity.required && !identityToken) { errorBox.textContent = 'Check your ID document before submitting your registration.'; checkButton.focus(); return; }
+    errorBox.innerHTML = '';
+    if ($('#register-password').value !== $('#register-confirm').value) {
+      const msg = 'The passwords do not match.';
+      EH.setFeedback(errorBox, 'err', msg); EH.btnState(submit, 'err'); EH.toast(msg, 'err'); $('#register-confirm').focus(); return;
+    }
+    if (identity.enabled && identity.required && !identityToken) {
+      const msg = 'Check your ID document before submitting your registration.';
+      EH.setFeedback(errorBox, 'err', msg); EH.btnState(submit, 'err'); EH.toast(msg, 'err'); checkButton.focus(); return;
+    }
     const body = { role, name: value('#full-name'), email: value('#email'), phone: value('#phone'), password: $('#register-password').value };
     if (identityToken) body.identityToken = identityToken;
     if (role === 'owner') Object.assign(body, { license: value('#license'), plate: value('#plate'), mv: value('#mv'), vehicleType: value('#vehicle-type'), makeModel: value('#make-model') });
@@ -134,9 +154,13 @@
       const link = 'ehuli.php?role=' + role + (agency ? '&agency=' + agency.value : '');
       revokePreviews();
       form.reset();
+      EH.toast('Registration submitted for administrator review.', 'ok');
       form.innerHTML = `<div class="registration-success" role="status">${I('check-circle', 'lg')}<h2>Registration submitted</h2><p>${esc(result.message || 'An administrator must approve your request before you can sign in.')}</p>${role === 'owner' ? '<p class="hint">Your vehicle records remain private until ownership has been verified and linked.</p>' : ''}<a class="btn btn-p" href="${link}">Back to sign in</a></div>`;
     } catch (error) {
-      errorBox.textContent = error.message;
+      const msg = error.message || 'Registration could not be submitted. Please check your entries.';
+      EH.setFeedback(errorBox, 'err', msg);
+      EH.btnState(submit, 'err');
+      EH.toast(msg, 'err');
       if (error.status === 403) { try { await EH.loadSession(); } catch (_) {} }
     } finally { sending = false; submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = 'Submit registration'; }
   };
@@ -155,5 +179,9 @@
     updateIdType();
     updateProgress();
     ready = !(identity.required && !identity.enabled); submit.disabled = !ready;
-  }).catch(error => { status.textContent = error.message; status.setAttribute('role', 'alert'); });
+  }).catch(error => {
+    const msg = error.message || 'Unable to load registration service.';
+    EH.setFeedback(status, 'err', msg);
+    EH.toast(msg, 'err');
+  });
 })();

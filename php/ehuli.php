@@ -8,7 +8,7 @@ ehuli_send_page_headers();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B1528">
+  <meta name="theme-color" content="#071226">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>eHuli · Traffic Violation Monitoring &amp; Vehicle History — Antique Province</title>
@@ -17,7 +17,7 @@ ehuli_send_page_headers();
   <link rel="apple-touch-icon" href="../assets/images/ehuli-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/ehuli.css?v=<?= (int) @filemtime(dirname(__DIR__) . '/assets/css/ehuli.css') ?>">
 </head>
 <body>
@@ -212,7 +212,7 @@ ehuli_send_page_headers();
         <div id="auth-alert" aria-live="polite"></div>
 
         <form id="auth-form" aria-describedby="signin-status">
-          <p class="service-notice" id="signin-status">Connecting to the sign-in service...</p>
+          <div class="service-notice" id="signin-status">Connecting to the sign-in service...</div>
 
           <div class="ls-field">
             <label for="username-input" id="username-label">Username or Email</label>

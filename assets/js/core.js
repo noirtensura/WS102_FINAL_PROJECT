@@ -61,7 +61,9 @@
     moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
     copy:'<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     'external-link':'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
-    refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'
+    refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+    filter:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+    'x-circle':'<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
   };
   EH.icon = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
   const I = EH.icon;
@@ -94,13 +96,13 @@
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
       else throw new Error('fallback');
-      EH.toast(`${label} copied`);
+      EH.toast(`${label} copied`, 'ok');
     } catch (_) {
       const area = document.createElement('textarea');
       area.value = value; area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
       document.body.appendChild(area); area.select();
-      try { document.execCommand('copy'); EH.toast(`${label} copied`); }
-      catch (__) { EH.toast('Unable to copy automatically.', 'warn'); }
+      try { document.execCommand('copy'); EH.toast(`${label} copied`, 'ok'); }
+      catch (__) { EH.toast('Unable to copy automatically.', 'err'); }
       finally { area.remove(); }
     }
   };
@@ -140,7 +142,7 @@
     document.documentElement.dataset.theme = theme;
     if (document.body) document.body.dataset.theme = theme;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F4F7FB' : '#0B132B');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F4F7FB' : '#071226');
     EH.$$('.brand-logo-img, .sb-ehuli-logo').forEach(img => {
       const cur = img.getAttribute('src') || '';
       const next = theme === 'light'
@@ -292,11 +294,131 @@
   EH.animateStats = EH.countUp;
   EH.empty = (t = 'Nothing to show', s = '') => `<div class="empty">${I('search')}<div><b>${esc(t)}</b></div><div>${esc(s)}</div></div>`;
 
-  /* ---------- toast ---------- */
+  /* ---------- action feedback & toast ---------- */
+  EH.setFeedback = (host, type = '', message = '') => {
+    if (!host) return;
+    const text = String(message || '').trim();
+    if (!text) {
+      host.innerHTML = '';
+      if (host.dataset.autoHide !== 'false') host.hidden = true;
+      return;
+    }
+    const tone = ['ok', 'err', 'warn', 'info'].includes(type) ? type : 'info';
+    const ic = tone === 'ok' ? 'check-circle' : tone === 'err' ? 'x-circle' : tone === 'warn' ? 'alert' : 'info';
+    host.hidden = false;
+    host.innerHTML = `<div class="action-feedback is-${tone}" role="${tone === 'err' ? 'alert' : 'status'}">${I(ic, 'sm')}<span>${esc(text)}</span></div>`;
+  };
+  EH.btnState = (btn, state = 'idle', label = '') => {
+    if (!btn) return;
+    clearTimeout(btn._stateTimer);
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.classList.remove('is-btn-ok', 'is-btn-err');
+    if (state === 'idle') {
+      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+      btn.removeAttribute('aria-busy');
+      return;
+    }
+    if (state === 'ok' || state === 'err') {
+      btn.classList.add(state === 'ok' ? 'is-btn-ok' : 'is-btn-err');
+      if (label) btn.innerHTML = `${I(state === 'ok' ? 'check' : 'alert', 'sm')} ${esc(label)}`;
+      btn._stateTimer = setTimeout(() => {
+        if (!btn.isConnected) return;
+        btn.classList.remove('is-btn-ok', 'is-btn-err');
+        if (label && btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+      }, 1800);
+    }
+  };
   EH.toast = (msg, type = 'ok') => {
-    let box = EH.$('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-    const t = EH.el(`<div class="toast ${type === 'ok' ? '' : type}">${I(type === 'ok' ? 'check-circle' : type === 'warn' ? 'alert' : 'x')}<span>${esc(msg)}</span></div>`);
-    box.appendChild(t); setTimeout(() => { t.style.transition = '.3s'; t.style.opacity = 0; t.style.transform = 'translateY(8px)'; setTimeout(() => t.remove(), 300); }, 3200);
+    const tone = ['ok', 'err', 'warn', 'info'].includes(type) ? type : 'ok';
+    let box = EH.$('.toasts');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'toasts';
+      box.setAttribute('aria-live', 'polite');
+      document.body.appendChild(box);
+    }
+    const meta = {
+      ok: { icon: 'check-circle', label: 'Success', ms: 3500, role: 'status' },
+      err: { icon: 'x-circle', label: 'Failed', ms: 4800, role: 'alert' },
+      warn: { icon: 'alert', label: 'Notice', ms: 4200, role: 'status' },
+      info: { icon: 'info', label: 'Info', ms: 3400, role: 'status' }
+    }[tone];
+    const t = EH.el(`<div class="toast ${tone}" role="${meta.role}" aria-live="${tone === 'err' ? 'assertive' : 'polite'}">${I(meta.icon)}<div class="toast-body"><span class="toast-tag">${meta.label}</span><span class="toast-msg">${esc(msg)}</span></div><button type="button" class="toast-close" aria-label="Dismiss notification">${I('x', 'sm')}</button></div>`);
+    const dismiss = () => {
+      if (t._gone) return;
+      t._gone = true;
+      t.style.transition = '.25s';
+      t.style.opacity = 0;
+      t.style.transform = 'translateY(8px)';
+      setTimeout(() => t.remove(), 260);
+    };
+    EH.$('.toast-close', t).onclick = dismiss;
+    box.appendChild(t);
+    setTimeout(dismiss, meta.ms);
+  };
+
+  /* ---------- mobile bottom-sheet filter helper ---------- */
+  EH.bindFilterSheet = ({ trigger, scrim, panel, closeBtn, applyBtn, resetBtn, countEl, getCount, onApply, onReset }) => {
+    if (!trigger || !panel || !scrim) return { syncCount() {}, close() {} };
+    let open = false;
+    const anchor = document.createComment('filter-sheet-anchor');
+    if (scrim.parentNode) scrim.parentNode.insertBefore(anchor, scrim);
+    const restoreDom = () => {
+      if (anchor.parentNode) {
+        anchor.parentNode.insertBefore(scrim, anchor.nextSibling);
+        anchor.parentNode.insertBefore(panel, scrim.nextSibling);
+      } else {
+        if (scrim.parentNode === document.body) scrim.remove();
+        if (panel.parentNode === document.body) panel.remove();
+      }
+    };
+    const syncCount = () => {
+      if (!countEl || !getCount) return;
+      const n = Number(getCount()) || 0;
+      countEl.textContent = String(n);
+      countEl.hidden = n <= 0;
+    };
+    const setOpen = next => {
+      if (open === next) return;
+      open = next;
+      if (open) {
+        document.body.appendChild(scrim);
+        document.body.appendChild(panel);
+        panel.classList.add('is-open');
+        scrim.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        document.body.classList.add('sheet-open');
+        const first = EH.$('select, input, button', panel);
+        if (first) first.focus({ preventScroll: true });
+      } else {
+        panel.classList.remove('is-open');
+        scrim.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        panel.removeAttribute('role');
+        panel.removeAttribute('aria-modal');
+        restoreDom();
+        if (!EH.$('.filter-sheet-panel.is-open')) document.body.classList.remove('sheet-open');
+        if (trigger.isConnected) trigger.focus({ preventScroll: true });
+      }
+    };
+    const onKey = e => {
+      if (!open) return;
+      if (!trigger.isConnected) { setOpen(false); document.removeEventListener('keydown', onKey); return; }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    trigger.onclick = () => setOpen(!open);
+    scrim.onclick = () => setOpen(false);
+    if (closeBtn) closeBtn.onclick = () => setOpen(false);
+    if (applyBtn) applyBtn.onclick = () => { setOpen(false); if (onApply) onApply(); };
+    if (resetBtn) resetBtn.onclick = () => { if (onReset) onReset(); syncCount(); };
+    syncCount();
+    return { syncCount, open: () => setOpen(true), close: () => setOpen(false) };
   };
 
   /* ---------- modal ---------- */
@@ -338,7 +460,7 @@
             result = await result;
           }
           if (result !== false) close();
-        } catch (error) { EH.toast(error.message || 'The action could not be completed.', 'err'); }
+        } catch (error) { EH.btnState(btn, 'err'); EH.toast(error.message || 'The action could not be completed.', 'err'); }
         finally { if (waiting) { btn.disabled = !!b.disabled; btn.removeAttribute('aria-busy'); } }
       };
       footer.appendChild(btn);
@@ -398,21 +520,34 @@
   /* ---------- data table ---------- */
   EH.table = (host, cfg) => {
     const st = { q: cfg.initialQuery || '', page: 1, sort: null, dir: 1, f: { ...(cfg.initialFilters || {}) } }; const size = cfg.pageSize || 8;
+    const filters = cfg.filters || [];
+    const hasFilterControls = filters.length > 0;
+    const filterMarkup = hasFilterControls
+      ? `<button type="button" class="filter-sheet-trigger" data-filter-open aria-expanded="false">${I('filter', 'sm')}<span>Filters</span><span class="filter-count-pill" data-filter-count hidden>0</span></button>
+        <div class="filter-sheet-scrim" data-filter-scrim></div>
+        <div class="filter-sheet-panel" data-filter-panel aria-label="Table filters">
+          <div class="filter-sheet-head"><h3>Filter records</h3><button type="button" class="btn btn-g icon" data-filter-close aria-label="Close filters">${I('x')}</button></div>
+          <div class="filter-sheet-body">${filters.map((f, i) => `<select class="select" data-f="${i}" aria-label="${f.label}"><option value="">${f.label}: All</option>${f.options.map(o => `<option ${st.f[i] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`).join('')}</div>
+          <div class="filter-sheet-foot"><button type="button" class="btn btn-g" data-filter-reset>Reset</button><button type="button" class="btn btn-p" data-filter-apply>Apply filters</button></div>
+        </div>`
+      : '';
     host.innerHTML = `<div class="tbl-card"><div class="tbl-bar">${cfg.search === false ? '' : `<div class="iwrap">${I('search')}<input class="input" type="search" value="${esc(st.q)}" placeholder="${cfg.placeholder || 'Search…'}" aria-label="Search"></div>`}
-      ${(cfg.filters || []).map((f, i) => `<select class="select" data-f="${i}" aria-label="${f.label}"><option value="">${f.label}: All</option>${f.options.map(o => `<option ${st.f[i] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`).join('')}
+      ${filterMarkup}
       <button type="button" class="btn btn-g sm tbl-clear" hidden>${I('x', 'sm')} Clear</button>
       <span class="grow"></span>${cfg.toolbar || ''}</div><div class="tbl-wrap"><table class="tbl"><thead><tr>${cfg.columns.map((c, i) => `<th class="${c.sort ? 'sortable' : ''}" data-s="${i}" ${c.sort ? 'tabindex="0" aria-sort="none"' : ''} style="${c.w ? 'width:' + c.w : ''}">${c.label}</th>`).join('')}</tr></thead><tbody></tbody></table></div><div class="tbl-foot"><span></span><div class="pager"></div></div></div>`;
     const body = EH.$('tbody', host), info = EH.$('.tbl-foot span', host), pager = EH.$('.pager', host), clearBtn = EH.$('.tbl-clear', host);
+    let sheet = { syncCount() {}, close() {} };
     const data = () => {
       let r = (typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows).slice();
       if (st.q) r = r.filter(x => cfg.text(x).toLowerCase().includes(st.q));
-      (cfg.filters || []).forEach((f, i) => { if (st.f[i]) r = r.filter(x => f.match(x, st.f[i])); });
+      filters.forEach((f, i) => { if (st.f[i]) r = r.filter(x => f.match(x, st.f[i])); });
       if (st.sort != null) { const g = cfg.columns[st.sort].sort; r.sort((a, b) => { const x = g(a), y = g(b); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; }); }
       return r;
     };
     const draw = () => {
       const hasActiveFilters = !!(st.q || Object.values(st.f).some(Boolean));
       if (clearBtn) clearBtn.hidden = !hasActiveFilters;
+      sheet.syncCount();
       const r = data(), pages = Math.max(1, Math.ceil(r.length / size)); st.page = Math.min(st.page, pages);
       const slice = r.slice((st.page - 1) * size, st.page * size);
       body.innerHTML = slice.length ? slice.map(row => `<tr class="${cfg.rowClass ? cfg.rowClass(row) : ''}" ${cfg.rowAttr ? cfg.rowAttr(row) : ''}>${cfg.columns.map(c => `<td class="${c.cls || ''}" data-label="${esc(c.label)}">${c.render(row)}</td>`).join('')}</tr>`).join('') : `<tr class="empty-row"><td colspan="${cfg.columns.length}">${EH.empty(cfg.empty || 'No records found', hasActiveFilters ? 'Try adjusting your search or filters.' : (cfg.emptyHint || 'Records will appear here when they are available.'))}</td></tr>`;
@@ -434,6 +569,23 @@
       if (sel) sel.value = value || '';
       draw();
     };
+    if (hasFilterControls) {
+      sheet = EH.bindFilterSheet({
+        trigger: EH.$('[data-filter-open]', host),
+        scrim: EH.$('[data-filter-scrim]', host),
+        panel: EH.$('[data-filter-panel]', host),
+        closeBtn: EH.$('[data-filter-close]', host),
+        applyBtn: EH.$('[data-filter-apply]', host),
+        resetBtn: EH.$('[data-filter-reset]', host),
+        countEl: EH.$('[data-filter-count]', host),
+        getCount: () => Object.values(st.f).filter(Boolean).length,
+        onReset: () => {
+          st.f = {}; st.page = 1;
+          EH.$$('select[data-f]', host).forEach(s => { s.value = ''; });
+          draw();
+        }
+      });
+    }
     const q = EH.$('input[type=search]', host);
     if (q) {
       q.oninput = EH.debounce(e => { st.q = e.target.value.trim().toLowerCase(); st.page = 1; draw(); }, 120);
@@ -450,10 +602,14 @@
   EH.confirmLogout = () => EH.confirm('Sign out of eHuli?', 'You will be signed out of your current session and returned to the sign-in screen.', EH.logout, 'Sign out', 'btn-d', 'Stay signed in');
 
   /* ---------- account profile ---------- */
-  EH.defaultProfileView = role => ({
+  EH.defaultProfileView = role => {
+    let contactNotice = '';
+    return {
     title: 'Profile & Security',
     render(root, ctx) {
       const u = EH.user, minimum = EH.data.settings.minPassword || 10;
+      const savedContactNotice = contactNotice;
+      contactNotice = '';
       const ownerControls = (role || u.role) === 'owner'
         ? `<div class="divider"></div><div class="profile-owner-actions"><button type="button" class="sb-theme-btn" id="profile-theme-btn" data-theme-toggle="sb"></button><button type="button" class="btn btn-d block profile-signout-btn" id="profile-logout">${I('log-out', 'sm')} Sign out</button></div>`
         : '';
@@ -462,6 +618,7 @@
           <div class="card"><div class="card-h"><h2 class="form-section-title">Contact details</h2></div><form class="card-b form-grid" id="contact-form">
             <div class="field"><label for="profile-email">Email address *</label><input class="input" type="email" id="profile-email" autocomplete="email" value="${esc(u.email)}" required maxlength="190"></div>
             <div class="field"><label for="profile-phone">Contact number</label><input class="input" type="tel" id="profile-phone" autocomplete="tel" value="${esc(u.phone)}" maxlength="30"></div>
+            <div class="full action-status" id="contact-status" aria-live="polite" hidden></div>
             <div class="full field-error" id="contact-error" role="alert"></div><div class="full"><button class="btn btn-p" type="submit">Save contact details</button></div></form></div>
           <div class="card"><div class="card-h"><h2 class="form-section-title">Change password</h2></div><form class="card-b form-grid" id="password-form">
             <p class="hint full">Use at least ${minimum} characters, including uppercase and lowercase letters, a number, and a symbol. Changing your password signs out other sessions.</p>
@@ -469,13 +626,15 @@
             <div class="field"><label for="new-password">New password *</label><div class="pw-wrap"><input class="input" type="password" id="new-password" autocomplete="new-password" minlength="${minimum}" maxlength="72" required><button type="button" class="eye" aria-label="Show password">${I('eye', 'sm')}</button></div></div>
             <div class="field"><label for="confirm-password">Confirm new password *</label><div class="pw-wrap"><input class="input" type="password" id="confirm-password" autocomplete="new-password" minlength="${minimum}" maxlength="72" required><button type="button" class="eye" aria-label="Show password">${I('eye', 'sm')}</button></div></div>
             <div class="full" id="profile-pw-meter"></div>
+            <div class="full action-status" id="password-status" aria-live="polite" hidden></div>
             <div class="full field-error" id="password-error" role="alert"></div><div class="full"><button class="btn btn-p" type="submit">Update password</button></div></form></div>
         </div><div class="card card-b account-summary"><div class="ucell"><div class="avatar lg">${esc(EH.initials(u.name))}</div><div><h2 class="form-section-title">${esc(u.name)}</h2><p class="muted">${esc(u.username)}</p></div></div><div class="divider"></div>
-          <dl class="kv"><dt>Account type</dt><dd>${esc(EH.GROUP_LABEL[u.group] || u.role)}</dd><dt>Status</dt><dd>${EH.badge(u.status)}</dd>${u.role === 'owner' ? `<dt>Verification</dt><dd>${EH.badge(u.verification)}</dd><dt>License number</dt><dd>${esc(u.license || 'Not provided')}</dd>` : ''}<dt>Member since</dt><dd>${EH.fmtDate(u.created)}</dd><dt>Last sign-in</dt><dd>${EH.fmtDT(u.lastLogin)}</dd></dl>
+          <dl class="kv"><dt>Account type</dt><dd>${esc(EH.GROUP_LABEL[u.group] || u.role)}</dd><dt>Status</dt><dd>${EH.badge(u.status)}</dd>${u.role === 'owner' ? `<dt>Verification</dt><dd>${EH.badge(u.verification)}</dd><dt>License number</dt><dd class="mono">${esc(u.license || 'Not provided')}</dd>` : ''}<dt>Member since</dt><dd class="mono">${EH.fmtDate(u.created)}</dd><dt>Last sign-in</dt><dd class="mono">${EH.fmtDT(u.lastLogin)}</dd></dl>
           ${ownerControls}
           <p class="hint" style="margin-top:18px">Contact an administrator to correct verified identity or role details.</p></div></div>`;
       EH.pwToggle(root);
       EH.syncThemeUI();
+      if (savedContactNotice) EH.setFeedback(EH.$('#contact-status', root), 'ok', savedContactNotice);
       const profileThemeBtn = EH.$('#profile-theme-btn', root);
       if (profileThemeBtn) profileThemeBtn.onclick = () => EH.toggleTheme();
       const profileLogoutBtn = EH.$('#profile-logout', root);
@@ -486,26 +645,58 @@
         minLength: minimum
       });
       EH.$('#contact-form', root).onsubmit = async e => {
-        e.preventDefault(); const button = EH.$('button[type=submit]', e.target), error = EH.$('#contact-error', root);
-        error.textContent = ''; button.disabled = true;
+        e.preventDefault();
+        const button = EH.$('button[type=submit]', e.target), error = EH.$('#contact-error', root), statusHost = EH.$('#contact-status', root);
+        error.innerHTML = ''; EH.setFeedback(statusHost, '');
+        button.disabled = true; button.setAttribute('aria-busy', 'true');
         try {
           await EH.api('profile', { method: 'POST', body: { email: EH.$('#profile-email', root).value.trim(), phone: EH.$('#profile-phone', root).value.trim() } });
-          await EH.reload(); EH.toast('Contact details updated'); await ctx.rerender();
-        } catch (err) { error.textContent = err.message; } finally { button.disabled = false; }
+          await EH.reload();
+          contactNotice = 'Contact details saved successfully.';
+          EH.toast('Contact details updated', 'ok');
+          await ctx.rerender();
+        } catch (err) {
+          const msg = err.message || 'Unable to update contact details.';
+          EH.setFeedback(error, 'err', msg);
+          EH.btnState(button, 'err');
+          EH.toast(msg, 'err');
+        } finally {
+          if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); }
+        }
       };
       EH.$('#password-form', root).onsubmit = async e => {
-        e.preventDefault(); const button = EH.$('button[type=submit]', e.target), error = EH.$('#password-error', root);
-        error.textContent = '';
+        e.preventDefault();
+        const button = EH.$('button[type=submit]', e.target), error = EH.$('#password-error', root), statusHost = EH.$('#password-status', root);
+        error.innerHTML = ''; EH.setFeedback(statusHost, '');
         const newPassword = EH.$('#new-password', root).value, confirmPassword = EH.$('#confirm-password', root).value;
-        if (newPassword !== confirmPassword) { error.textContent = 'The new passwords do not match.'; EH.$('#confirm-password', root).focus(); return; }
-        button.disabled = true;
+        if (newPassword !== confirmPassword) {
+          const msg = 'The new passwords do not match.';
+          EH.setFeedback(error, 'err', msg);
+          EH.btnState(button, 'err');
+          EH.toast(msg, 'err');
+          EH.$('#confirm-password', root).focus();
+          return;
+        }
+        button.disabled = true; button.setAttribute('aria-busy', 'true');
         try {
           await EH.api('password', { method: 'POST', body: { currentPassword: EH.$('#current-password', root).value, newPassword, confirmPassword } });
-          await EH.loadSession(); EH.toast('Password updated'); e.target.reset(); resetMeter();
-        } catch (err) { error.textContent = err.message; } finally { button.disabled = false; }
+          await EH.loadSession();
+          EH.setFeedback(statusHost, 'ok', 'Password updated. Other active sessions have been signed out.');
+          EH.btnState(button, 'ok', 'Password updated');
+          EH.toast('Password updated', 'ok');
+          e.target.reset(); resetMeter();
+        } catch (err) {
+          const msg = err.message || 'Unable to update password.';
+          EH.setFeedback(error, 'err', msg);
+          EH.btnState(button, 'err');
+          EH.toast(msg, 'err');
+        } finally {
+          if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); }
+        }
       };
     }
-  });
+    };
+  };
 
   /* ---------- dedicated full-screen notifications view ---------- */
   EH.defaultNotificationsView = ({ role, getNotifications, readIds, getBackRoute, syncBell, syncPills }) => {
@@ -661,8 +852,10 @@
               syncBell();
               if (syncPills) syncPills();
               draw();
-              EH.toast('Notifications refreshed');
+              EH.btnState(refreshBtn, 'ok');
+              EH.toast('Notifications refreshed', 'ok');
             } catch (err) {
+              EH.btnState(refreshBtn, 'err');
               EH.toast(err.message || 'Unable to refresh notifications.', 'err');
             } finally {
               if (refreshBtn.isConnected) {
@@ -859,6 +1052,8 @@
         if (moreBtn) moreBtn.classList.toggle('on', !mobileKeys.includes(activeKey) && activeKey !== 'notifications');
       }
       EH.$('#crumb').textContent = view.title; document.title = `${view.title} · eHuli ${label}`;
+      EH.$$('body > .filter-sheet-panel, body > .filter-sheet-scrim').forEach(el => el.remove());
+      document.body.classList.remove('sheet-open');
       host.onclick = null; host.onchange = null; host.innerHTML = ''; const root = document.createElement('div'); host.appendChild(root);
       tog(false); window.scrollTo({ top: 0 });
       try { await view.render(root, ctx); }

@@ -62,7 +62,7 @@
       size: 'lg',
       html: `<div class="row between wrap" style="margin-bottom:14px">${EH.plate(car)}<div class="row wrap">${state(v.status)}${badge(v.status)}<button type="button" class="btn btn-g sm no-print" id="owner-copy-citation">${I('copy', 'sm')} Copy #</button><button type="button" class="btn btn-g sm no-print" id="owner-print-citation">${I('printer', 'sm')} Print</button></div></div><h2 style="font-size:22px;margin-bottom:6px">${esc(type.name)}</h2><p class="mono muted" style="margin-bottom:14px">${esc(v.citation)}</p>
       ${EH.caseStepper(v.status)}
-      <div class="grid g2"><div><dl class="kv"><dt>Date &amp; time</dt><dd>${esc(fmtDT(v.at))}</dd><dt>Location</dt><dd>${esc(v.location)}, ${esc(v.municipality)}</dd><dt>Issuing agency</dt><dd>${EH.agencyTag(v.agency)}</dd><dt>Vehicle</dt><dd>${esc(car.make)} ${esc(car.model)}</dd><dt>Penalty information</dt><dd>${esc(type.penalty || 'Contact the issuing agency for assessment.')}</dd><dt>Remarks</dt><dd>${esc(v.remarks || 'None')}</dd></dl><div class="divider"></div><h3 style="font-size:16px;margin-bottom:14px">Case progress</h3><div class="tl">${[...(v.history || [])].reverse().map(h => `<div class="tl-i ${h.status === 'Settled' ? 'ok' : 'warn'}"><b>${esc(h.status)}</b><small>${esc(fmtDT(h.at))}</small><p>${esc(h.note || '')}</p></div>`).join('') || '<p class="muted">No status history is available.</p>'}</div></div>
+      <div class="grid g2"><div><dl class="kv"><dt>Date &amp; time</dt><dd class="mono">${esc(fmtDT(v.at))}</dd><dt>Location</dt><dd>${esc(v.location)}, ${esc(v.municipality)}</dd><dt>Issuing agency</dt><dd>${EH.agencyTag(v.agency)}</dd><dt>Vehicle</dt><dd>${esc(car.make)} ${esc(car.model)}</dd><dt>Penalty information</dt><dd class="mono">${esc(type.penalty || 'Contact the issuing agency for assessment.')}</dd><dt>Remarks</dt><dd>${esc(v.remarks || 'None')}</dd></dl><div class="divider"></div><h3 style="font-size:16px;margin-bottom:14px">Case progress</h3><div class="tl">${[...(v.history || [])].reverse().map(h => `<div class="tl-i ${h.status === 'Settled' ? 'ok' : 'warn'}"><b>${esc(h.status)}</b><small>${esc(fmtDT(h.at))}</small><p>${esc(h.note || '')}</p></div>`).join('') || '<p class="muted">No status history is available.</p>'}</div></div>
       <div><div class="alert ${resolved ? 'al-ok' : 'al-warn'}">${I(resolved ? 'check-circle' : 'info')}<span>${resolved ? 'This citation is marked resolved.' : 'This citation has not been marked resolved. Refer to the issuing agency for the next step.'}</span></div><h3 style="font-size:16px;margin:20px 0 12px">Antique settlement inquiry</h3><dl class="kv"><dt>Inquiry office</dt><dd><b>${esc(office.name)}</b></dd><dt>Address</dt><dd>${esc(office.address)}</dd><dt>Payment guidance</dt><dd>${esc(office.payAt)}</dd><dt>Contact &amp; hours</dt><dd>${esc(office.phone || 'Use the contact on your ticket.')} &middot; ${esc(office.hours)}</dd><dt>Directory source</dt><dd><a href="${esc(office.sourceURL)}" target="_blank" rel="noopener noreferrer">${esc(office.sourceTitle)} (${esc(office.sourceDate)})</a></dd></dl><h3 style="font-size:16px;margin:20px 0 12px">Documents &amp; instructions</h3>${(type.docs || []).length ? `<ul class="checklist">${type.docs.map(doc => `<li>${I('check-circle', 'sm')}<span>${esc(doc)}</span></li>`).join('')}</ul>` : '<p class="muted">Confirm the required documents with the issuing agency.</p>'}<p class="hint" style="margin-top:16px">${esc(type.note || 'Use the contact information or office listed on your citation. Keep your official receipts and supporting documents.')}</p><button type="button" class="btn btn-s block no-print" id="modal-locate-office" style="margin-top:16px">${I('pin')} Open in Settlement Guide (${esc(v.municipality)})</button><div class="alert al-info" style="margin-top:18px">${I('lock')}<span>Official case records can only be updated by authorized personnel.</span></div></div></div>`,
       buttons: [{ label: 'Close', cls: 'btn-p' }],
       onMount(ov, close) {
@@ -112,7 +112,7 @@
         ].map(statCard).join('')}</div>
         <div class="grid g2 sect"><div class="card"><div class="card-h"><h3>My Linked Vehicles</h3><a class="btn btn-s sm" href="#/vehicles">All vehicles ${I('arrow-right', 'sm')}</a></div><div class="card-b">${linkedCardsHtml}</div></div>
         <div class="card"><div class="card-h"><h3>Citation Details &amp; Progress</h3><a class="btn btn-s sm" href="#/violations">All violations ${I('arrow-right', 'sm')}</a></div><div class="card-b">${featuredHtml}</div></div></div>
-        <div class="grid g-main sect"><div class="card"><div class="card-h"><h3>Latest violations</h3><a class="btn btn-s sm" href="#/violations">View all ${I('arrow-right', 'sm')}</a></div>${all.slice(0, 5).map(v => `<div class="list-i">${EH.plate(vehicle(v.vehicleId), true)}<div class="t"><b>${esc(category(v.typeId).name)}</b><small>${esc(v.citation)} &middot; ${esc(fmtDate(v.at))}</small></div>${state(v.status)}<button class="btn btn-g sm" type="button" data-violation="${Number(v.id)}">Details</button></div>`).join('') || empty('No violations recorded', cars.length ? 'No recorded citations are linked to your vehicles.' : 'Your verified linked vehicles and their records will appear here.')}</div>
+        <div class="grid g-main sect"><div class="card"><div class="card-h"><h3>Latest violations</h3><a class="btn btn-s sm" href="#/violations">View all ${I('arrow-right', 'sm')}</a></div>${all.slice(0, 5).map(v => `<div class="list-i">${EH.plate(vehicle(v.vehicleId), true)}<div class="t"><b>${esc(category(v.typeId).name)}</b><small><span class="mono">${esc(v.citation)}</span> &middot; <span class="mono">${esc(fmtDate(v.at))}</span></small></div>${state(v.status)}<button class="btn btn-g sm" type="button" data-violation="${Number(v.id)}">Details</button></div>`).join('') || empty('No violations recorded', cars.length ? 'No recorded citations are linked to your vehicles.' : 'Your verified linked vehicles and their records will appear here.')}</div>
         <div class="card"><div class="card-h"><h3>My account</h3>${badge(me().verification || 'Pending')}</div><div class="card-b"><div class="ucell" style="margin-bottom:20px"><div class="avatar">${esc(EH.initials(me().name))}</div><div><b>${esc(me().name)}</b><small>${esc(me().username)}</small></div></div><dl class="kv"><dt>Email</dt><dd>${esc(me().email || 'Not provided')}</dd><dt>Contact</dt><dd>${esc(me().phone || 'Not provided')}</dd><dt>License</dt><dd class="mono">${esc(me().license || 'Not provided')}</dd></dl><a class="btn btn-g block" href="#/profile" style="margin-top:20px">${I('user')} Profile &amp; security</a></div></div></div>`;
       root.onclick = event => {
         const button = event.target.closest('[data-violation]');
@@ -159,7 +159,7 @@
       let status = selectedStatusFilter || 'all', carId = selectedVehicle, agency = '', searchQuery = '';
       selectedVehicle = ''; selectedStatusFilter = '';
       root.innerHTML = pageHead('Violation & Case Status', 'Review recorded citations and their current status. Open a citation for its full details and Antique settlement office.', all.length ? `<button type="button" class="btn btn-g" id="export-owner-violations">${I('download')} Export CSV</button>` : '') +
-        `<div class="owner-filter-bar" style="margin-bottom:18px"><div class="tabs" role="group" aria-label="Violation status"><button type="button" class="${status === 'all' ? 'on' : ''}" data-status="all" aria-pressed="${status === 'all'}">All (${all.length})</button><button type="button" class="${status === 'unsettled' ? 'on' : ''}" data-status="unsettled" aria-pressed="${status === 'unsettled'}">Unsettled (${all.filter(v => v.status !== 'Settled').length})</button><button type="button" class="${status === 'resolved' ? 'on' : ''}" data-status="resolved" aria-pressed="${status === 'resolved'}">Resolved (${all.filter(v => v.status === 'Settled').length})</button></div><div class="row wrap owner-filter-inputs"><div class="iwrap owner-vsearch">${I('search')}<input class="input" type="search" id="owner-violation-search" placeholder="Search citation, violation or town" aria-label="Search citations"></div><select class="select" id="owner-agency-filter" aria-label="Filter by agency" style="width:auto"><option value="">All agencies</option><option value="LTO">LTO</option><option value="PNP">PNP</option></select><select class="select" id="owner-vehicle-filter" aria-label="Filter by vehicle" style="width:auto"><option value="">All vehicles</option>${cars.map(car => `<option value="${Number(car.id)}" ${Number(carId) === Number(car.id) ? 'selected' : ''}>${esc(label(car))}</option>`).join('')}</select></div></div><div id="owner-violations"></div>`;
+        `<div class="owner-filter-bar" style="margin-bottom:18px"><div class="tabs" role="group" aria-label="Violation status"><button type="button" class="${status === 'all' ? 'on' : ''}" data-status="all" aria-pressed="${status === 'all'}">All (${all.length})</button><button type="button" class="${status === 'unsettled' ? 'on' : ''}" data-status="unsettled" aria-pressed="${status === 'unsettled'}">Unsettled (${all.filter(v => v.status !== 'Settled').length})</button><button type="button" class="${status === 'resolved' ? 'on' : ''}" data-status="resolved" aria-pressed="${status === 'resolved'}">Resolved (${all.filter(v => v.status === 'Settled').length})</button></div><div class="row wrap owner-filter-inputs"><div class="iwrap owner-vsearch">${I('search')}<input class="input" type="search" id="owner-violation-search" placeholder="Search citation, violation or town" aria-label="Search citations"></div><button type="button" class="filter-sheet-trigger" id="owner-filter-open" aria-expanded="false">${I('filter', 'sm')}<span>Filters</span><span class="filter-count-pill" id="owner-filter-count" hidden>0</span></button><div class="filter-sheet-scrim" id="owner-filter-scrim"></div><div class="filter-sheet-panel" id="owner-filter-panel" aria-label="Violation filters"><div class="filter-sheet-head"><h3>Filter citations</h3><button type="button" class="btn btn-g icon" id="owner-filter-close" aria-label="Close filters">${I('x')}</button></div><div class="filter-sheet-body"><select class="select" id="owner-agency-filter" aria-label="Filter by agency" style="width:auto"><option value="">All agencies</option><option value="LTO">LTO</option><option value="PNP">PNP</option></select><select class="select" id="owner-vehicle-filter" aria-label="Filter by vehicle" style="width:auto"><option value="">All vehicles</option>${cars.map(car => `<option value="${Number(car.id)}" ${Number(carId) === Number(car.id) ? 'selected' : ''}>${esc(label(car))}</option>`).join('')}</select></div><div class="filter-sheet-foot"><button type="button" class="btn btn-g" id="owner-filter-reset">Reset</button><button type="button" class="btn btn-p" id="owner-filter-apply">Apply filters</button></div></div></div></div><div id="owner-violations"></div>`;
       const filtered = () => {
         const q = searchQuery.trim().toLowerCase();
         return all.filter(v => {
@@ -174,11 +174,28 @@
           return true;
         });
       };
+      const ownerFilterSheet = EH.bindFilterSheet({
+        trigger: $('#owner-filter-open', root),
+        scrim: $('#owner-filter-scrim', root),
+        panel: $('#owner-filter-panel', root),
+        closeBtn: $('#owner-filter-close', root),
+        applyBtn: $('#owner-filter-apply', root),
+        resetBtn: $('#owner-filter-reset', root),
+        countEl: $('#owner-filter-count', root),
+        getCount: () => (agency ? 1 : 0) + (carId ? 1 : 0),
+        onReset: () => {
+          agency = ''; carId = '';
+          $('#owner-agency-filter', root).value = '';
+          $('#owner-vehicle-filter', root).value = '';
+          draw();
+        }
+      });
       const draw = () => {
+        ownerFilterSheet.syncCount();
         const list = filtered();
         $('#owner-violations', root).innerHTML = list.length ? `<div class="col" style="gap:14px">${list.map(v => {
           const office = recommendedOfficeForCitation(v);
-          return `<article class="card card-b"><div class="row between wrap">${EH.plate(vehicle(v.vehicleId), true)}<div class="row wrap">${EH.agencyTag(v.agency)}${state(v.status)}</div></div><h2 style="font-size:18px;margin-top:16px">${esc(category(v.typeId).name)}</h2><p class="muted" style="margin-top:5px">${esc(v.citation)} &middot; ${esc(v.municipality)} &middot; ${esc(fmtDT(v.at))}</p><p class="hint" style="margin-top:8px">${I('pin', 'sm')} <b>Settlement inquiry:</b> ${esc(office.name)} (${esc(office.payAt)})</p><div class="row wrap" style="margin-top:16px"><button type="button" class="btn btn-s" data-violation="${Number(v.id)}">View citation ${I('arrow-right', 'sm')}</button><button type="button" class="btn btn-g sm" data-guide-citation="${Number(v.id)}">${I('pin', 'sm')} Settlement Guide (${esc(v.municipality)})</button></div></article>`;
+          return `<article class="card card-b"><div class="row between wrap">${EH.plate(vehicle(v.vehicleId), true)}<div class="row wrap">${EH.agencyTag(v.agency)}${state(v.status)}</div></div><h2 style="font-size:18px;margin-top:16px">${esc(category(v.typeId).name)}</h2><p class="muted" style="margin-top:5px"><span class="mono">${esc(v.citation)}</span> &middot; ${esc(v.municipality)} &middot; <span class="mono">${esc(fmtDT(v.at))}</span></p><p class="hint" style="margin-top:8px">${I('pin', 'sm')} <b>Settlement inquiry:</b> ${esc(office.name)} (${esc(office.payAt)})</p><div class="row wrap" style="margin-top:16px"><button type="button" class="btn btn-s" data-violation="${Number(v.id)}">View citation ${I('arrow-right', 'sm')}</button><button type="button" class="btn btn-g sm" data-guide-citation="${Number(v.id)}">${I('pin', 'sm')} Settlement Guide (${esc(v.municipality)})</button></div></article>`;
         }).join('')}</div>` : `<div class="card card-b">${empty('No violations found', all.length ? 'No citations match the selected filters.' : 'There are no recorded citations for your linked vehicles.')}</div>`;
       };
       $$('[data-status]', root).forEach(button => button.onclick = () => { status = button.dataset.status; $$('[data-status]', root).forEach(b => { b.classList.toggle('on', b === button); b.setAttribute('aria-pressed', String(b === button)); }); draw(); });
@@ -186,7 +203,12 @@
       $('#owner-agency-filter', root).onchange = event => { agency = event.target.value; draw(); };
       $('#owner-violation-search', root).oninput = EH.debounce(event => { searchQuery = event.target.value; draw(); }, 100);
       const exportBtn = $('#export-owner-violations', root);
-      if (exportBtn) exportBtn.onclick = () => EH.csv('ehuli-my-violations.csv', [['Citation', 'Vehicle', 'Violation', 'Agency', 'Municipality', 'Location', 'Date', 'Status']].concat(filtered().map(v => [v.citation, label(vehicle(v.vehicleId)), category(v.typeId).name, v.agency, v.municipality, v.location, v.at, v.status])));
+      if (exportBtn) exportBtn.onclick = () => {
+        const list = filtered();
+        if (!list.length) { EH.toast('No matching citations to export.', 'warn'); return; }
+        EH.csv('ehuli-my-violations.csv', [['Citation', 'Vehicle', 'Violation', 'Agency', 'Municipality', 'Location', 'Date', 'Status']].concat(list.map(v => [v.citation, label(vehicle(v.vehicleId)), category(v.typeId).name, v.agency, v.municipality, v.location, v.at, v.status])));
+        EH.toast(`Exported ${list.length} citation${list.length === 1 ? '' : 's'} to CSV.`, 'ok');
+      };
       $('#owner-violations', root).onclick = event => {
         const button = event.target.closest('[data-violation]');
         if (button) { detail(button.dataset.violation); return; }
@@ -285,7 +307,7 @@
             ${unsettled.length ? `<div class="nearby-citation-bar" id="nearby-citation-bar">
               <div class="nearby-citation-label">${I('info', 'sm')}<span><b>Your unsettled citations (${unsettled.length}):</b> Select one to find a relevant inquiry office. The ticket's designated settlement venue takes priority.</span></div>
               <div class="chips">
-                ${unsettled.map(c => `<button type="button" class="chip ${Number(activeCitationId) === Number(c.id) ? 'on' : ''}" data-match-citation="${Number(c.id)}" aria-pressed="${Number(activeCitationId) === Number(c.id)}">${esc(c.citation)} &middot; ${esc(c.agency)} &middot; ${esc(c.municipality)}</button>`).join('')}
+                ${unsettled.map(c => `<button type="button" class="chip ${Number(activeCitationId) === Number(c.id) ? 'on' : ''}" data-match-citation="${Number(c.id)}" aria-pressed="${Number(activeCitationId) === Number(c.id)}"><span class="mono">${esc(c.citation)}</span> &middot; ${esc(c.agency)} &middot; ${esc(c.municipality)}</button>`).join('')}
               </div>
             </div>` : ''}
 
@@ -294,21 +316,32 @@
                 <label for="nearby-search">Search office, municipality, or service</label>
                 <div class="iwrap">${I('search')}<input class="input" type="search" id="nearby-search" placeholder="e.g. San Jose, Sibalom, Pandan, TOP"></div>
               </div>
-              <div class="field">
-                <label for="nearby-municipality">Near municipality in Antique</label>
-                <select class="select" id="nearby-municipality">
-                  <option value="">All of Antique (A–Z)</option>
-                  ${municipalities.map(m => `<option value="${esc(m)}" ${m === nearMunicipality ? 'selected' : ''}>Near ${esc(m)}</option>`).join('')}
-                </select>
-              </div>
-              <div class="field">
-                <label for="nearby-radius">Approximate area distance</label>
-                <select class="select" id="nearby-radius">
-                  <option value="all">Nearest first (All Antique)</option>
-                  <option value="15">Within 15 km (Nearby)</option>
-                  <option value="35">Within 35 km</option>
-                  <option value="same">Same municipality &amp; nearest LTO</option>
-                </select>
+              <button type="button" class="filter-sheet-trigger" id="nearby-filter-open" aria-expanded="false">${I('filter', 'sm')}<span>Location &amp; distance filters</span><span class="filter-count-pill" id="nearby-filter-count" hidden>0</span></button>
+              <div class="filter-sheet-scrim" id="nearby-filter-scrim"></div>
+              <div class="filter-sheet-panel" id="nearby-filter-panel" aria-label="Office location and distance filters">
+                <div class="filter-sheet-head"><h3>Filter nearby offices</h3><button type="button" class="btn btn-g icon" id="nearby-filter-close" aria-label="Close filters">${I('x')}</button></div>
+                <div class="filter-sheet-body">
+                  <div class="field">
+                    <label for="nearby-municipality">Near municipality in Antique</label>
+                    <select class="select" id="nearby-municipality">
+                      <option value="">All of Antique (A–Z)</option>
+                      ${municipalities.map(m => `<option value="${esc(m)}" ${m === nearMunicipality ? 'selected' : ''}>Near ${esc(m)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="nearby-radius">Approximate area distance</label>
+                    <select class="select" id="nearby-radius">
+                      <option value="all">Nearest first (All Antique)</option>
+                      <option value="15">Within 15 km (Nearby)</option>
+                      <option value="35">Within 35 km</option>
+                      <option value="same">Same municipality &amp; nearest LTO</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="filter-sheet-foot">
+                  <button type="button" class="btn btn-g" id="nearby-filter-reset">Reset</button>
+                  <button type="button" class="btn btn-p" id="nearby-filter-apply">Apply filters</button>
+                </div>
               </div>
             </div>
 
@@ -322,6 +355,7 @@
             </div>
 
             <div id="nearby-summary" class="nearby-summary-bar" role="status" aria-live="polite"></div>
+            <div id="nearby-gps-status" class="action-status" aria-live="polite" style="margin-bottom:14px" hidden></div>
             <p class="hint nearby-distance-note">Distances estimate a straight line to municipality centers, not exact office locations or travel time. Road and ferry routes can differ, especially for Caluya. Directions opens Google Maps for the named office. Your location is used on this page to sort results and is not saved.</p>
             <div class="nearby-explorer">
               <div class="antique-map-panel" role="region" aria-label="Antique Province interactive municipality locator">
@@ -378,11 +412,30 @@
       const gpsBtn = $('#nearby-gps-btn', root);
       const resetBtn = $('#nearby-reset-btn', root);
       const summaryEl = $('#nearby-summary', root);
+      const gpsStatusEl = $('#nearby-gps-status', root);
       const resultsEl = $('#nearby-results', root);
       const countEl = $('#nearby-count', root);
       const mapPinsEl = $('#antique-map-pins', root);
       const mapRefEl = $('#antique-map-ref', root);
       const mapBadgeEl = $('#antique-map-badge', root);
+      const nearbySheet = EH.bindFilterSheet({
+        trigger: $('#nearby-filter-open', root),
+        scrim: $('#nearby-filter-scrim', root),
+        panel: $('#nearby-filter-panel', root),
+        closeBtn: $('#nearby-filter-close', root),
+        applyBtn: $('#nearby-filter-apply', root),
+        resetBtn: $('#nearby-filter-reset', root),
+        countEl: $('#nearby-filter-count', root),
+        getCount: () => (nearMunicipality ? 1 : 0) + (radiusFilter !== 'all' ? 1 : 0),
+        onReset: () => {
+          nearMunicipality = defaultMunicipality;
+          muniSelect.value = defaultMunicipality;
+          radiusFilter = 'all';
+          radiusSelect.value = 'all';
+          EH.setFeedback(gpsStatusEl, '');
+          drawOffices();
+        }
+      });
 
       const projectCoords = (lat, lng) => ({
         x: Math.max(8, Math.min(92, ((lng - 121.48) / 0.76) * 84 + 8)),
@@ -440,6 +493,7 @@
       };
 
       const drawOffices = () => {
+        nearbySheet.syncCount();
         let refCoords = null;
         if (nearMunicipality === '__gps__' && gpsPoint) {
           refCoords = { lat: gpsPoint.lat, lng: gpsPoint.lng, label: `your location (near ${gpsPoint.nearestTown})`, municipality: gpsPoint.nearestTown };
@@ -626,8 +680,12 @@
       });
 
       gpsBtn.onclick = () => {
+        EH.setFeedback(gpsStatusEl, '');
         if (!navigator.geolocation) {
-          EH.toast('Geolocation is not supported by this browser. Select your municipality in Antique instead.', 'warn');
+          const msg = 'Geolocation is not supported by this browser. Select your municipality in Antique instead.';
+          EH.setFeedback(gpsStatusEl, 'warn', msg);
+          EH.btnState(gpsBtn, 'err');
+          EH.toast(msg, 'warn');
           return;
         }
         gpsBtn.disabled = true;
@@ -639,7 +697,10 @@
             const { latitude, longitude } = position.coords;
             const nearest = nearestMunicipalityName(latitude, longitude);
             if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || nearest.distance > 100) {
-              EH.toast('Your location is outside the Antique search area. Select a municipality instead.', 'warn');
+              const msg = 'Your location is outside the Antique search area. Select a municipality instead.';
+              EH.setFeedback(gpsStatusEl, 'warn', msg);
+              EH.btnState(gpsBtn, 'err');
+              EH.toast(msg, 'warn');
               return;
             }
             gpsPoint = { lat: latitude, lng: longitude, nearestTown: nearest.name };
@@ -655,7 +716,10 @@
             activeCitationId = 0;
             syncCitationChips();
             drawOffices();
-            EH.toast(`Sorted offices nearest to ${nearest.name}, Antique`);
+            const okMsg = `Sorted offices nearest to ${nearest.name}, Antique.`;
+            EH.setFeedback(gpsStatusEl, 'ok', okMsg);
+            EH.btnState(gpsBtn, 'ok', 'Location found');
+            EH.toast(okMsg, 'ok');
           },
           error => {
             gpsBtn.disabled = false;
@@ -665,7 +729,9 @@
               : error && error.code === 3
                 ? 'Location request timed out. Select a municipality in Antique to find nearby offices.'
                 : 'Unable to read your location. Select a municipality in Antique to find nearby offices.';
-            EH.toast(message, 'warn');
+            EH.setFeedback(gpsStatusEl, 'err', message);
+            EH.btnState(gpsBtn, 'err', 'Location failed');
+            EH.toast(message, 'err');
           },
           { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
         );
@@ -680,9 +746,11 @@
         radiusSelect.value = 'all';
         agencyFilter = 'all';
         activeCitationId = 0;
+        EH.setFeedback(gpsStatusEl, '');
         syncAgencyTabs();
         syncCitationChips();
         drawOffices();
+        EH.toast('Office filters reset', 'info');
       };
 
       drawOffices();

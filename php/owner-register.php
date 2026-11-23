@@ -8,7 +8,7 @@ ehuli_send_page_headers();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B132B">
+  <meta name="theme-color" content="#071226">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Vehicle owner registration &middot; eHuli</title>
@@ -16,7 +16,7 @@ ehuli_send_page_headers();
   <link rel="apple-touch-icon" href="../assets/images/ehuli-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/ehuli.css">
 </head>
 <body>
@@ -41,7 +41,7 @@ ehuli_send_page_headers();
         </div>
 
         <form id="registration-form" data-registration="owner" aria-describedby="registration-status">
-          <p class="service-notice" id="registration-status">Your registration will be reviewed by an administrator before account access is granted.</p>
+          <div class="service-notice" id="registration-status">Your registration will be reviewed by an administrator before account access is granted.</div>
 
           <div class="reg-grid">
             <div class="col" style="gap:22px">
@@ -62,7 +62,7 @@ ehuli_send_page_headers();
                   </div>
                   <div class="field">
                     <label for="license">Driver's license number *</label>
-                    <input class="input" id="license" name="license" type="text" placeholder="Enter your license number" required>
+                    <input class="input mono" id="license" name="license" type="text" placeholder="Enter your license number" required>
                   </div>
                   <div class="field">
                     <label for="register-password">Password *</label>
@@ -101,11 +101,11 @@ ehuli_send_page_headers();
                   </div>
                   <div class="field">
                     <label for="plate">Plate number *</label>
-                    <input class="input" id="plate" name="plate" type="text" placeholder="Enter plate number" required>
+                    <input class="input mono" id="plate" name="plate" type="text" placeholder="Enter plate number" required>
                   </div>
                   <div class="field">
                     <label for="mv">MV file number *</label>
-                    <input class="input" id="mv" name="mv" type="text" placeholder="Enter MV file number" required>
+                    <input class="input mono" id="mv" name="mv" type="text" placeholder="Enter MV file number" required>
                   </div>
                   <div class="field">
                     <label for="make-model">Make and model *</label>
@@ -145,7 +145,7 @@ ehuli_send_page_headers();
                     <div class="full">
                       <button type="button" class="btn btn-s" id="check-id">Check ID document</button>
                     </div>
-                    <p class="hint full" id="id-check-result" role="status" aria-live="polite"></p>
+                    <div class="full action-status" id="id-check-result" role="status" aria-live="polite"></div>
                   </div>
                 </fieldset>
               </section>
