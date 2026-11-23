@@ -24,38 +24,45 @@ ehuli_send_page_headers();
   <div class="land-split">
     <!-- Left Half: Deep Midnight Navy Brand & Inter-Agency Showcase -->
     <section class="ls-hero" aria-label="About eHuli">
-      <!-- Animated Midnight Aurora, Tactical Grid Mesh & Floating Telemetry Sparks -->
-      <div class="ls-hero-mesh" aria-hidden="true"></div>
-      <div class="ls-hero-glow ls-hero-glow-a" aria-hidden="true"></div>
-      <div class="ls-hero-glow ls-hero-glow-b" aria-hidden="true"></div>
-      <div class="ls-hero-glow ls-hero-glow-c" aria-hidden="true"></div>
-      <div class="ls-hero-sparks" aria-hidden="true">
-        <span class="ls-spark ls-spark-1"></span>
-        <span class="ls-spark ls-spark-2"></span>
-        <span class="ls-spark ls-spark-3"></span>
-        <span class="ls-spark ls-spark-4"></span>
-        <span class="ls-spark ls-spark-5"></span>
-        <span class="ls-spark ls-spark-6"></span>
-      </div>
+      <!-- Volumetric Cyan Highway Aura & Animated Fiber-Optic Road / Street-Grid -->
+      <div class="ls-highway-aura ls-aura-1" aria-hidden="true"></div>
+      <div class="ls-highway-aura ls-aura-2" aria-hidden="true"></div>
       <svg class="ls-road-art" viewBox="0 0 720 820" fill="none" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
         <defs>
-          <linearGradient id="lsPulseBlue" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.15"/>
-            <stop offset="50%" stop-color="#7DD3FC" stop-opacity="1"/>
+          <linearGradient id="lsCyanRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0284C7" stop-opacity="0.25"/>
+            <stop offset="35%" stop-color="#38BDF8" stop-opacity="0.95"/>
+            <stop offset="68%" stop-color="#7DD3FC" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.3"/>
+          </linearGradient>
+          <linearGradient id="lsWhiteCore" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.2"/>
+            <stop offset="45%" stop-color="#FFFFFF" stop-opacity="1"/>
+            <stop offset="75%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.2"/>
+          </linearGradient>
+          <linearGradient id="lsGridCyan" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#BAE6FD" stop-opacity="0.95"/>
             <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.15"/>
           </linearGradient>
-          <linearGradient id="lsPulseAmber" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.15"/>
-            <stop offset="50%" stop-color="#FCD34D" stop-opacity="0.95"/>
-            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.15"/>
-          </linearGradient>
-          <linearGradient id="lsPulseCross" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="lsCrossCyan" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.15"/>
-            <stop offset="50%" stop-color="#93C5FD" stop-opacity="0.95"/>
-            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#E0F2FE" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.15"/>
           </linearGradient>
-          <filter id="lsSoftGlow" x="-25%" y="-25%" width="150%" height="150%">
-            <feGaussianBlur stdDeviation="3.4" result="blur"/>
+          <filter id="lsBloomWide" filterUnits="userSpaceOnUse" x="-80" y="-80" width="880" height="980">
+            <feGaussianBlur stdDeviation="16"/>
+          </filter>
+          <filter id="lsBloomMid" filterUnits="userSpaceOnUse" x="-60" y="-60" width="840" height="940">
+            <feGaussianBlur stdDeviation="5.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="lsBloomCrisp" filterUnits="userSpaceOnUse" x="-40" y="-40" width="800" height="900">
+            <feGaussianBlur stdDeviation="2.4" result="blur"/>
             <feMerge>
               <feMergeNode in="blur"/>
               <feMergeNode in="SourceGraphic"/>
@@ -64,10 +71,10 @@ ehuli_send_page_headers();
         </defs>
 
         <!-- Base Architectural Road & Street-Grid -->
-        <g stroke="#93C5FD" stroke-opacity="0.18" stroke-width="1.45">
+        <g stroke="#93C5FD" stroke-opacity="0.16" stroke-width="1.4">
           <path d="M-20 790 C130 620, 340 490, 740 310" stroke-width="2.2"/>
           <path d="M40 830 C190 655, 395 530, 745 360" stroke-width="1.6"/>
-          <path class="ls-road-dash" d="M12 810 C162 638, 368 510, 742 335" stroke-dasharray="14 14" stroke-width="1.9" stroke-opacity="0.38"/>
+          <path class="ls-road-dash" d="M12 810 C162 638, 368 510, 742 335" stroke-dasharray="14 14" stroke-width="1.7" stroke-opacity="0.32"/>
           <path d="M190 830 L740 500"/>
           <path d="M310 830 L740 572"/>
           <path d="M435 830 L740 646"/>
@@ -78,38 +85,43 @@ ehuli_send_page_headers();
           <path d="M205 685 L315 805"/>
           <path d="M460 585 L590 715"/>
           <path d="M565 515 L710 662"/>
-          <!-- Upper Distant Horizon Arc -->
-          <path d="M120 -20 C310 95, 510 145, 740 165" stroke-opacity="0.1" stroke-width="1.2"/>
         </g>
 
-        <!-- Flowing Traffic Light-Trails along Curved Highway & Grid Corridors -->
-        <g filter="url(#lsSoftGlow)" stroke-linecap="round">
-          <path class="ls-road-pulse ls-pulse-1" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="url(#lsPulseBlue)" stroke-width="3.2"/>
-          <path class="ls-road-pulse ls-pulse-2" pathLength="100" d="M745 360 C395 530, 190 655, 40 830" stroke="url(#lsPulseAmber)" stroke-width="2.6"/>
-          <path class="ls-road-pulse ls-pulse-3" pathLength="100" d="M190 830 L740 500" stroke="url(#lsPulseBlue)" stroke-width="2.4"/>
-          <path class="ls-road-pulse ls-pulse-4" pathLength="100" d="M385 525 L555 700" stroke="url(#lsPulseCross)" stroke-width="2.1"/>
-          <path class="ls-road-pulse ls-pulse-5" pathLength="100" d="M310 830 L740 572" stroke="url(#lsPulseAmber)" stroke-width="2.1"/>
-          <path class="ls-road-pulse ls-pulse-6" pathLength="100" d="M120 -20 C310 95, 510 145, 740 165" stroke="url(#lsPulseBlue)" stroke-width="2"/>
+        <!-- Layer 1: Wide Volumetric Cyan-Blue Atmospheric Halo along the Curved Highway -->
+        <g filter="url(#lsBloomWide)" stroke-linecap="round">
+          <path class="ls-stream ls-stream-bloom-1" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="#0EA5E9" stroke-width="26"/>
+          <path class="ls-stream ls-stream-bloom-2" pathLength="100" d="M40 830 C190 655, 395 530, 745 360" stroke="#38BDF8" stroke-width="22"/>
+          <path class="ls-stream ls-stream-bloom-3" pathLength="100" d="M190 830 L740 500" stroke="#0284C7" stroke-width="16"/>
         </g>
 
-        <!-- Monitoring Checkpoint Intersection Nodes -->
-        <g class="ls-road-nodes">
-          <g class="ls-node ls-node-1">
-            <circle class="ls-node-ring" cx="491" cy="459" r="3.2"/>
-            <circle class="ls-node-core" cx="491" cy="459" r="2.8"/>
-          </g>
-          <g class="ls-node ls-node-2">
-            <circle class="ls-node-ring" cx="388" cy="711" r="3.2"/>
-            <circle class="ls-node-core" cx="388" cy="711" r="2.6"/>
-          </g>
-          <g class="ls-node ls-node-3">
-            <circle class="ls-node-ring" cx="500" cy="644" r="3.2"/>
-            <circle class="ls-node-core" cx="500" cy="644" r="2.6"/>
-          </g>
-          <g class="ls-node ls-node-4">
-            <circle class="ls-node-ring" cx="616" cy="575" r="3.2"/>
-            <circle class="ls-node-core" cx="616" cy="575" r="2.6"/>
-          </g>
+        <!-- Layer 2: Mid Electric-Cyan Plasma Ribbons along Highway & Parallel Avenues -->
+        <g filter="url(#lsBloomMid)" stroke-linecap="round">
+          <path class="ls-stream ls-stream-main-1" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="url(#lsCyanRibbon)" stroke-width="7.5"/>
+          <path class="ls-stream ls-stream-main-2" pathLength="100" d="M12 810 C162 638, 368 510, 742 335" stroke="url(#lsCyanRibbon)" stroke-width="5.5"/>
+          <path class="ls-stream ls-stream-main-3" pathLength="100" d="M40 830 C190 655, 395 530, 745 360" stroke="url(#lsCyanRibbon)" stroke-width="6.5"/>
+          <path class="ls-stream ls-stream-main-4" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="url(#lsCyanRibbon)" stroke-width="5"/>
+          <path class="ls-stream ls-grid-1" pathLength="100" d="M190 830 L740 500" stroke="url(#lsGridCyan)" stroke-width="4.2"/>
+          <path class="ls-stream ls-grid-2" pathLength="100" d="M310 830 L740 572" stroke="url(#lsGridCyan)" stroke-width="3.4"/>
+          <path class="ls-stream ls-grid-3" pathLength="100" d="M435 830 L740 646" stroke="url(#lsGridCyan)" stroke-width="2.8"/>
+        </g>
+
+        <!-- Layer 3: Crisp Ice-White Cores & Cascading Cross-Street Fiber Filaments -->
+        <g filter="url(#lsBloomCrisp)" stroke-linecap="round">
+          <path class="ls-stream ls-core-1" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="url(#lsWhiteCore)" stroke-width="2.6"/>
+          <path class="ls-stream ls-core-2" pathLength="100" d="M12 810 C162 638, 368 510, 742 335" stroke="url(#lsWhiteCore)" stroke-width="2"/>
+          <path class="ls-stream ls-core-3" pathLength="100" d="M40 830 C190 655, 395 530, 745 360" stroke="url(#lsWhiteCore)" stroke-width="2.2"/>
+          <path class="ls-stream ls-core-4" pathLength="100" d="M-20 790 C130 620, 340 490, 740 310" stroke="url(#lsWhiteCore)" stroke-width="1.8"/>
+          <path class="ls-stream ls-grid-core-1" pathLength="100" d="M190 830 L740 500" stroke="url(#lsWhiteCore)" stroke-width="1.7"/>
+          <path class="ls-stream ls-grid-core-2" pathLength="100" d="M310 830 L740 572" stroke="url(#lsWhiteCore)" stroke-width="1.5"/>
+          <path class="ls-stream ls-grid-core-3" pathLength="100" d="M435 830 L740 646" stroke="url(#lsWhiteCore)" stroke-width="1.3"/>
+          <!-- Perpendicular Cross-Street Filaments -->
+          <path class="ls-stream ls-cross-1" pathLength="100" d="M205 685 L315 805" stroke="url(#lsCrossCyan)" stroke-width="2.2"/>
+          <path class="ls-stream ls-cross-2" pathLength="100" d="M275 595 L420 745" stroke="url(#lsCrossCyan)" stroke-width="2.4"/>
+          <path class="ls-stream ls-cross-3" pathLength="100" d="M385 525 L555 700" stroke="url(#lsCrossCyan)" stroke-width="2.4"/>
+          <path class="ls-stream ls-cross-4" pathLength="100" d="M498 455 L690 650" stroke="url(#lsCrossCyan)" stroke-width="2.4"/>
+          <path class="ls-stream ls-cross-5" pathLength="100" d="M610 385 L740 520" stroke="url(#lsCrossCyan)" stroke-width="2.2"/>
+          <path class="ls-stream ls-cross-6" pathLength="100" d="M460 585 L590 715" stroke="url(#lsCrossCyan)" stroke-width="1.9"/>
+          <path class="ls-stream ls-cross-7" pathLength="100" d="M565 515 L710 662" stroke="url(#lsCrossCyan)" stroke-width="1.9"/>
         </g>
       </svg>
 

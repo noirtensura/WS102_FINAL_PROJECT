@@ -193,7 +193,6 @@
   };
   EH.countUp = root => {
     if (!root) return;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Assign stagger indexes and normalized progress fills per KPI card grid
     EH.$$('.grid', root).forEach(grid => {
@@ -256,14 +255,6 @@
     });
 
     const animTargets = EH.$$('.stat, .bars, .hbar, .donut-wrap', root);
-    if (reduced) {
-      EH.$$('[data-count]', root).forEach(el => {
-        const end = Number(el.dataset.count);
-        if (!isNaN(end)) el.textContent = end >= 1000 ? end.toLocaleString() : String(end);
-      });
-      animTargets.forEach(el => el.classList.add('is-animated'));
-      return;
-    }
 
     // Double-rAF guarantees initial un-animated CSS state paints before transitions start
     requestAnimationFrame(() => requestAnimationFrame(() => {

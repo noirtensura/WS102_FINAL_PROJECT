@@ -3689,7 +3689,7 @@ html[data-theme="light"] .hero .btn-g:hover { background: #014F86; color: #FFFFF
   .workspace-notice { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  html { scroll-behavior: auto; }
 }
 @media print {
   .m-bottom-nav, .workspace-notice { display: none !important; }
@@ -4774,6 +4774,7 @@ h1[tabindex="-1"]:focus {
 .ls-hero {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   background:
     radial-gradient(640px 460px at 14% 8%, rgba(37, 99, 235, 0.16), transparent 65%),
     linear-gradient(155deg, #0D1B35 0%, #0A152A 56%, #071020 100%);
@@ -4790,202 +4791,171 @@ h1[tabindex="-1"]:focus {
   pointer-events: none;
   z-index: 0;
 }
-.ls-hero-mesh {
+.ls-highway-aura {
   position: absolute;
-  inset: -48px;
   pointer-events: none;
   z-index: 0;
-  background-image: radial-gradient(rgba(148, 197, 253, 0.24) 1px, transparent 1px);
-  background-size: 36px 36px;
-  opacity: 0.34;
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 30%, transparent 92%);
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 30%, transparent 92%);
-  animation: lsMeshPan 24s linear infinite;
-  will-change: transform;
-}
-.ls-hero-glow {
-  position: absolute;
   border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(68px);
+  filter: blur(76px);
   will-change: transform, opacity;
 }
-.ls-hero-glow-a {
-  width: 500px;
-  height: 460px;
-  top: -120px;
-  left: -80px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.36) 0%, rgba(37, 99, 235, 0.16) 48%, transparent 72%);
-  animation: lsGlowDriftA 11s ease-in-out infinite alternate;
-}
-.ls-hero-glow-b {
+.ls-aura-1 {
   width: 560px;
-  height: 460px;
-  right: -130px;
-  bottom: -100px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.38) 0%, rgba(14, 165, 233, 0.18) 46%, transparent 72%);
-  animation: lsGlowDriftB 14s ease-in-out infinite alternate;
-}
-.ls-hero-glow-c {
-  width: 360px;
   height: 360px;
-  top: 28%;
-  right: -60px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.14) 0%, rgba(56, 189, 248, 0.12) 48%, transparent 74%);
-  animation: lsGlowDriftC 13s ease-in-out infinite alternate;
+  left: -90px;
+  bottom: 40px;
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.34) 0%, rgba(14, 165, 233, 0.16) 46%, transparent 74%);
+  transform: rotate(-28deg);
+  animation: lsAuraSurge1 6.4s ease-in-out infinite;
 }
-.ls-hero-sparks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
+.ls-aura-2 {
+  width: 520px;
+  height: 320px;
+  right: -120px;
+  bottom: 120px;
+  background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.32) 0%, rgba(37, 99, 235, 0.14) 50%, transparent 74%);
+  transform: rotate(-28deg);
+  animation: lsAuraSurge2 6.4s ease-in-out infinite;
+  animation-delay: -2.4s;
 }
-.ls-spark {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #7DD3FC;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
-  opacity: 0;
-  animation: lsSparkFloat 10s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-.ls-spark-1 { left: 16%; bottom: 18%; animation-duration: 9s; animation-delay: 0s; }
-.ls-spark-2 { left: 34%; bottom: 10%; width: 3px; height: 3px; background: #FCD34D; box-shadow: 0 0 10px rgba(251, 191, 36, 0.8); animation-duration: 11s; animation-delay: -2.4s; }
-.ls-spark-3 { left: 56%; bottom: 22%; animation-duration: 8.5s; animation-delay: -4.8s; }
-.ls-spark-4 { left: 74%; bottom: 14%; width: 3px; height: 3px; animation-duration: 10.5s; animation-delay: -6.2s; }
-.ls-spark-5 { left: 84%; bottom: 32%; background: #FCD34D; box-shadow: 0 0 10px rgba(251, 191, 36, 0.8); animation-duration: 12s; animation-delay: -1.5s; }
-.ls-spark-6 { left: 24%; bottom: 36%; width: 3px; height: 3px; animation-duration: 9.8s; animation-delay: -7.1s; }
 .ls-road-dash {
-  animation: lsRoadDashFlow 4.5s linear infinite;
+  animation: lsRoadDashFlow 2.2s linear infinite;
 }
-.ls-road-pulse {
-  stroke-dasharray: 18 102;
-  stroke-dashoffset: 118;
+.ls-stream {
   opacity: 0;
-  animation: lsRoadSignal 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  stroke-dasharray: 42 135;
+  stroke-dashoffset: 46;
+  animation: lsStreamSurge 6.4s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
 }
-.ls-pulse-1 {
-  stroke-dasharray: 22 98;
-  animation-duration: 4.4s;
+/* Primary highway wave (bloom + ribbon + hot core stay tightly synchronized) */
+.ls-stream-bloom-1 {
+  stroke-dasharray: 48 135;
+  animation: lsBloomWave 6.4s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
   animation-delay: 0s;
 }
-.ls-pulse-2 {
-  stroke-dasharray: 16 104;
-  animation-duration: 5.4s;
-  animation-delay: -1.8s;
+.ls-stream-main-1 {
+  stroke-dasharray: 44 135;
+  animation-duration: 6.4s;
+  animation-delay: 0s;
 }
-.ls-pulse-3 {
-  stroke-dasharray: 18 102;
-  animation-duration: 5.8s;
-  animation-delay: -3.2s;
+.ls-core-1 {
+  stroke-dasharray: 32 145;
+  animation-duration: 6.4s;
+  animation-delay: 0.08s;
 }
-.ls-pulse-4 {
-  stroke-dasharray: 24 96;
-  animation-duration: 4.9s;
+/* Centerline flowing filament */
+.ls-stream-main-2 {
+  stroke-dasharray: 38 135;
+  animation-duration: 6.4s;
+  animation-delay: -1.6s;
+}
+.ls-core-2 {
+  stroke-dasharray: 26 145;
+  animation-duration: 6.4s;
+  animation-delay: -1.52s;
+}
+/* Parallel lower highway lane wave */
+.ls-stream-bloom-2 {
+  stroke-dasharray: 44 135;
+  animation: lsBloomWave 6.4s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
+  animation-delay: -2.5s;
+}
+.ls-stream-main-3 {
+  stroke-dasharray: 40 135;
+  animation-duration: 6.4s;
+  animation-delay: -2.5s;
+}
+.ls-core-3 {
+  stroke-dasharray: 28 145;
+  animation-duration: 6.4s;
+  animation-delay: -2.42s;
+}
+/* Secondary staggered upper highway wave so corridor stays continuously luminous */
+.ls-stream-main-4 {
+  stroke-dasharray: 34 140;
+  animation-duration: 6.4s;
+  animation-delay: -3.5s;
+}
+.ls-core-4 {
+  stroke-dasharray: 22 150;
+  animation-duration: 6.4s;
+  animation-delay: -3.42s;
+}
+/* Parallel street-grid avenues */
+.ls-stream-bloom-3 {
+  stroke-dasharray: 40 135;
+  animation: lsBloomWave 6.8s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
   animation-delay: -1.1s;
 }
-.ls-pulse-5 {
-  stroke-dasharray: 16 104;
-  animation-duration: 6.4s;
-  animation-delay: -4.1s;
-}
-.ls-pulse-6 {
-  stroke-dasharray: 18 102;
+.ls-grid-1 {
+  stroke-dasharray: 38 135;
   animation-duration: 6.8s;
-  animation-delay: -2.6s;
+  animation-delay: -1.1s;
 }
-.ls-node-core {
-  fill: #7DD3FC;
-  opacity: 0.72;
-  animation: lsNodeCoreBreath 3.6s ease-in-out infinite;
+.ls-grid-core-1 {
+  stroke-dasharray: 26 145;
+  animation-duration: 6.8s;
+  animation-delay: -1.02s;
 }
-.ls-node-ring {
-  fill: none;
-  stroke: #38BDF8;
-  stroke-width: 1.3;
-  vector-effect: non-scaling-stroke;
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-  animation: lsNodeRipple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+.ls-grid-2 {
+  stroke-dasharray: 34 140;
+  animation-duration: 7.4s;
+  animation-delay: -3.4s;
 }
-.ls-node-2 .ls-node-core,
-.ls-node-2 .ls-node-ring { animation-delay: 0.9s; animation-duration: 4.1s; }
-.ls-node-3 .ls-node-core,
-.ls-node-3 .ls-node-ring { animation-delay: 1.9s; animation-duration: 3.8s; }
-.ls-node-4 .ls-node-core,
-.ls-node-4 .ls-node-ring { animation-delay: 2.7s; animation-duration: 4.4s; }
+.ls-grid-core-2 {
+  stroke-dasharray: 24 150;
+  animation-duration: 7.4s;
+  animation-delay: -3.32s;
+}
+.ls-grid-3 {
+  stroke-dasharray: 30 140;
+  animation-duration: 8s;
+  animation-delay: -5.1s;
+}
+.ls-grid-core-3 {
+  stroke-dasharray: 20 150;
+  animation-duration: 8s;
+  animation-delay: -5.02s;
+}
+/* Cascading cross-street filaments (synchronized as waves sweep across grid) */
+.ls-cross-1 { stroke-dasharray: 34 140; animation-duration: 5.8s; animation-delay: -0.7s; }
+.ls-cross-2 { stroke-dasharray: 36 140; animation-duration: 6.2s; animation-delay: -1.5s; }
+.ls-cross-3 { stroke-dasharray: 36 140; animation-duration: 6.4s; animation-delay: -2.4s; }
+.ls-cross-4 { stroke-dasharray: 36 140; animation-duration: 6.6s; animation-delay: -3.3s; }
+.ls-cross-5 { stroke-dasharray: 34 140; animation-duration: 6.8s; animation-delay: -4.1s; }
+.ls-cross-6 { stroke-dasharray: 32 140; animation-duration: 6.2s; animation-delay: -2.9s; }
+.ls-cross-7 { stroke-dasharray: 32 140; animation-duration: 6.6s; animation-delay: -3.8s; }
 
-@keyframes lsMeshPan {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(36px, -36px, 0); }
+@keyframes lsAuraSurge1 {
+  0% { transform: translate3d(-40px, 60px, 0) rotate(-28deg) scale(0.92); opacity: 0.35; }
+  45% { transform: translate3d(170px, -95px, 0) rotate(-28deg) scale(1.16); opacity: 0.9; }
+  85% { transform: translate3d(310px, -175px, 0) rotate(-28deg) scale(1); opacity: 0.42; }
+  100% { transform: translate3d(-40px, 60px, 0) rotate(-28deg) scale(0.92); opacity: 0.35; }
 }
-@keyframes lsGlowDriftA {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.78; }
-  50% { transform: translate3d(92px, 54px, 0) scale(1.14); opacity: 1; }
-  100% { transform: translate3d(42px, 96px, 0) scale(0.95); opacity: 0.84; }
-}
-@keyframes lsGlowDriftB {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.72; }
-  50% { transform: translate3d(-86px, -62px, 0) scale(1.16); opacity: 1; }
-  100% { transform: translate3d(-38px, -104px, 0) scale(0.96); opacity: 0.8; }
-}
-@keyframes lsGlowDriftC {
-  0% { transform: translate3d(0, 0, 0) scale(0.92); opacity: 0.6; }
-  50% { transform: translate3d(-72px, 44px, 0) scale(1.12); opacity: 1; }
-  100% { transform: translate3d(-24px, -48px, 0) scale(0.98); opacity: 0.72; }
-}
-@keyframes lsSparkFloat {
-  0% { transform: translate3d(0, 20px, 0) scale(0.7); opacity: 0; }
-  18% { opacity: 0.85; }
-  75% { opacity: 0.55; }
-  100% { transform: translate3d(28px, -210px, 0) scale(1.15); opacity: 0; }
+@keyframes lsAuraSurge2 {
+  0% { transform: translate3d(-120px, 75px, 0) rotate(-28deg) scale(0.9); opacity: 0.25; }
+  50% { transform: translate3d(60px, -45px, 0) rotate(-28deg) scale(1.14); opacity: 0.85; }
+  100% { transform: translate3d(-120px, 75px, 0) rotate(-28deg) scale(0.9); opacity: 0.25; }
 }
 @keyframes lsRoadDashFlow {
   from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -280; }
+  to { stroke-dashoffset: -56; }
 }
-@keyframes lsRoadSignal {
-  0% { stroke-dashoffset: 118; opacity: 0; }
-  8% { opacity: 1; }
-  82% { opacity: 0.92; }
-  96% { stroke-dashoffset: -18; opacity: 0; }
-  100% { stroke-dashoffset: -18; opacity: 0; }
+@keyframes lsStreamSurge {
+  0% { stroke-dashoffset: 48; opacity: 0; }
+  10% { opacity: 0.96; }
+  82% { opacity: 0.9; }
+  100% { stroke-dashoffset: -106; opacity: 0; }
 }
-@keyframes lsNodeCoreBreath {
-  0%, 100% { opacity: 0.4; }
-  40% { opacity: 1; }
-}
-@keyframes lsNodeRipple {
-  0% { transform: scale(1); opacity: 0; }
-  12% { opacity: 0.72; }
-  70% { transform: scale(6.2); opacity: 0; }
-  100% { transform: scale(6.2); opacity: 0; }
+@keyframes lsBloomWave {
+  0% { stroke-dashoffset: 52; opacity: 0; }
+  14% { opacity: 0.58; }
+  78% { opacity: 0.48; }
+  100% { stroke-dashoffset: -108; opacity: 0; }
 }
 @keyframes lsProvDotPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55), 0 0 8px rgba(56, 189, 248, 0.7); }
   55% { box-shadow: 0 0 0 5px rgba(56, 189, 248, 0), 0 0 11px rgba(56, 189, 248, 0.9); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ls-hero-mesh,
-  .ls-hero-glow,
-  .ls-spark,
-  .ls-road-dash,
-  .ls-road-pulse,
-  .ls-node-core,
-  .ls-node-ring,
-  .ls-prov-dot {
-    animation: none !important;
-  }
-  .ls-road-pulse,
-  .ls-node-ring,
-  .ls-spark {
-    opacity: 0 !important;
-  }
 }
 .ls-hero-inner {
   position: relative;
@@ -6647,37 +6617,6 @@ html[data-theme="light"] .antique-map-legend {
   }
 }
 
-/* Reduced Motion Compliance */
-@media (prefers-reduced-motion: reduce) {
-  .stat.stat-anim,
-  .stat-meter i,
-  .bars .bar,
-  .hbar .t i,
-  .donut-seg,
-  .map-gps-pulse {
-    animation: none !important;
-    transition: none !important;
-  }
-  .stat.stat-anim {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .stat-meter i {
-    width: var(--meter, 45%) !important;
-  }
-  .bars .bar {
-    transform: scaleY(1) !important;
-    opacity: 1 !important;
-  }
-  .hbar .t i {
-    transform: scaleX(1) !important;
-  }
-  .donut-seg {
-    stroke-dasharray: var(--seg-len) var(--seg-circ, 352) !important;
-    opacity: 1 !important;
-  }
-}
-
 
 /* ==========================================================
    MOBILE HAMBURGER DRAWER: SLIDE-IN / SLIDE-OUT ANIMATION
@@ -6853,23 +6792,5 @@ body.menu-open .menu-btn .ham-ico span:nth-child(3),
   .topbar {
     gap: 8px;
     padding: env(safe-area-inset-top, 0px) var(--mob-tb-px) 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar,
-  .sidebar.open,
-  .sb-scrim,
-  .sb-scrim.show,
-  .sb-close,
-  .ham-ico span,
-  .sidebar .sb-link,
-  .sidebar.open .sb-link {
-    transition: none !important;
-    animation: none !important;
-  }
-  .sidebar.open .sb-link {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }
