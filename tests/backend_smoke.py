@@ -100,6 +100,7 @@ class Sandbox:
                 '--user=' + str(self.cfg['user']), '--default-character-set=utf8mb4', '--batch', '--skip-column-names']
         if database:
             args.append(self.name)
+            command = "SET time_zone = '+08:00';\n" + command
         env = dict(os.environ, MYSQL_PWD=str(self.cfg['password']))
         result = subprocess.run(args, input=command, encoding='utf-8', capture_output=True, env=env, timeout=30)
         if result.returncode:

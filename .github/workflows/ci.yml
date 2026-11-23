@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+env:
+  TZ: Asia/Manila
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 jobs:
   verify:
     name: Lint, Security, Schema & Integration Suite
@@ -18,6 +22,7 @@ jobs:
       mariadb:
         image: mariadb:10.11
         env:
+          TZ: Asia/Manila
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
           MARIADB_DATABASE: ehuli
         ports:
