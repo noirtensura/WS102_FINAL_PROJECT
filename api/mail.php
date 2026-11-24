@@ -32,13 +32,19 @@ function mailReadiness(?array $config = null): array
 function queueResolutionEmail(int $violationId, int $historyId): ?int
 {
     if (!database()->inTransaction()) { throw new LogicException('Email events must be queued with the status transaction.'); }
-    $record = row("SELECT v.citation,v.agency,v.status,c.plate,c.mv_file,u.id AS owner_id,u.email,u.full_name FROM violations v JOIN vehicles c ON c.id=v.vehicle_id JOIN users u ON u.id=c.owner_id JOIN role_groups g ON g.group_key=u.group_key WHERE v.id=? AND v.status='Settled' AND u.status='Active' AND u.verification='Verified' AND g.role='owner'", [$violationId]);
+    $record = row("SELECT v.citation,v.agency,v.handled_by_agency,v.status,v.or_number,v.resolution_ref,c.plate,c.mv_file,u.id AS owner_id,u.email,u.full_name FROM violations v JOIN vehicles c ON c.id=v.vehicle_id JOIN users u ON u.id=c.owner_id JOIN role_groups g ON g.group_key=u.group_key WHERE v.id=? AND v.status IN ('Settled','Dismissed') AND u.status='Active' AND u.verification='Verified' AND g.role='owner'", [$violationId]);
     if (!$record || !filter_var($record['email'], FILTER_VALIDATE_EMAIL)) { return null; }
     try { $config = mailConfiguration(); } catch (Throwable $error) { $config = ['baseUrl' => '']; }
     $portal = $config['baseUrl'] !== '' ? rtrim((string) $config['baseUrl'], '/') . '/php/owner.php#/violations' : '';
     if (!filter_var($portal, FILTER_VALIDATE_URL) || !in_array(parse_url($portal, PHP_URL_SCHEME), ['http', 'https'], true)) { $portal = ''; }
+    $isDismissed = $record['status'] === 'Dismissed';
     $subject = 'eHuli resolution confirmation: ' . $record['citation'];
-    $body = "Hello {$record['full_name']},\n\nYour citation {$record['citation']} for vehicle " . ($record['plate'] ?: $record['mv_file']) . " has been marked Settled by authorized {$record['agency']} personnel.\n\nThis confirms the case status recorded in eHuli. It is not a payment receipt. Keep any official receipts and supporting documents issued by the agency.\n";
+    $agencyLabel = $record['handled_by_agency'] ?: $record['agency'];
+    if ($isDismissed) {
+        $body = "Hello {$record['full_name']},\n\nYour citation {$record['citation']} for vehicle " . ($record['plate'] ?: $record['mv_file']) . " has been marked Dismissed (Exonerated) by authorized {$agencyLabel} personnel" . ($record['resolution_ref'] ? " (Resolution #{$record['resolution_ref']})" : '') . ".\n\nNo administrative fine or RA 10930 demerit points apply to this dismissed case.\n";
+    } else {
+        $body = "Hello {$record['full_name']},\n\nYour citation {$record['citation']} for vehicle " . ($record['plate'] ?: $record['mv_file']) . " has been marked Settled by authorized {$agencyLabel} personnel" . ($record['or_number'] ? " (Official Receipt #{$record['or_number']})" : '') . ".\n\nThis confirms the case status recorded in eHuli. It is not a payment receipt. Keep any official receipts and supporting documents issued by the agency.\n";
+    }
     if ($portal !== '') { $body .= "\nSign in to review your citation and status history:\n{$portal}\n"; }
     $body .= "\nIf you believe this update is incorrect, contact the issuing agency.\n\neHuli\n";
     $messageId = 'ehuli-' . bin2hex(random_bytes(16)) . '@' . (parse_url($portal, PHP_URL_HOST) ?: 'localhost');
@@ -48,7 +54,7 @@ function queueResolutionEmail(int $violationId, int $historyId): ?int
 
 function emailRecipientIsCurrent(array $email): bool
 {
-    return (bool) row("SELECT u.id FROM violations v JOIN vehicles c ON c.id=v.vehicle_id JOIN users u ON u.id=c.owner_id JOIN role_groups g ON g.group_key=u.group_key WHERE v.id=? AND v.status='Settled' AND u.id=? AND u.email=? AND u.status='Active' AND u.verification='Verified' AND g.role='owner'", [$email['violation_id'], $email['owner_id'], $email['recipient_email']]);
+    return (bool) row("SELECT u.id FROM violations v JOIN vehicles c ON c.id=v.vehicle_id JOIN users u ON u.id=c.owner_id JOIN role_groups g ON g.group_key=u.group_key WHERE v.id=? AND v.status IN ('Settled','Dismissed') AND u.id=? AND u.email=? AND u.status='Active' AND u.verification='Verified' AND g.role='owner'", [$email['violation_id'], $email['owner_id'], $email['recipient_email']]);
 }
 
 function deliverQueuedEmails(int $limit = 10, ?int $onlyId = null): array

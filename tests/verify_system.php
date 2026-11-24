@@ -147,9 +147,9 @@ try {
     check_assert((int) $pdo->query('SELECT 1')->fetchColumn() === 1, 'Database connection responds to SELECT 1');
 
     $expectedTables = [
-        'role_groups', 'permissions', 'role_permissions', 'municipalities', 'users',
-        'ownership_requests', 'vehicles', 'violation_types', 'violations', 'violation_history',
-        'audit_logs', 'system_settings', 'auth_attempts', 'email_outbox',
+        'role_groups', 'permissions', 'role_permissions', 'municipalities', 'holidays', 'users',
+        'ownership_requests', 'vehicle_ownership_history', 'vehicles', 'violation_types', 'violations',
+        'violation_history', 'contest_requests', 'audit_logs', 'system_settings', 'auth_attempts', 'email_outbox',
     ];
     $placeholders = implode(',', array_fill(0, count($expectedTables), '?'));
     $stmt = $pdo->prepare(
@@ -159,10 +159,13 @@ try {
     );
     $stmt->execute($expectedTables);
     $tableCount = (int) $stmt->fetchColumn();
-    check_assert($tableCount === count($expectedTables), 'All 14 eHuli core tables exist', "found {$tableCount}");
+    check_assert($tableCount === count($expectedTables), 'All 17 eHuli core tables exist', "found {$tableCount}");
 
     $muniCount = (int) $pdo->query('SELECT COUNT(*) FROM municipalities')->fetchColumn();
     check_assert($muniCount === 18, 'All 18 Antique municipalities seeded', "found {$muniCount}");
+
+    $holidayCount = (int) $pdo->query('SELECT COUNT(*) FROM holidays')->fetchColumn();
+    check_assert($holidayCount >= 14, 'Philippine & Antique holidays seeded for 15-working-day calculation', "found {$holidayCount}");
 
     $groupCount = (int) $pdo->query('SELECT COUNT(*) FROM role_groups')->fetchColumn();
     check_assert($groupCount === 5, 'All 5 role groups seeded', "found {$groupCount}");

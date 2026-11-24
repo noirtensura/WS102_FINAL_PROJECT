@@ -109,23 +109,36 @@ The browser stores appearance and an optional account type preference only. Acco
 
 Apache `.htaccess` files block configuration, SQL, CLI scripts, tests, and PHP helpers. Serve with Apache/XAMPP; PHP's built-in development server does not enforce `.htaccess`. Other hosting requires equivalent access rules, HTTPS, an application database user, protected session storage, and backups.
 
+## Regulatory compliance (LTO, PNP / HPG & Vehicle Owners)
+
+eHuli enforces key Philippine land transportation rules across all three workspaces:
+
+1. **Ticket instruments & PNP deputation (RA 4136 Sec. 29/62 & DILG directives):** Personnel accounts can record an **LTO Deputation Order #**, expiry date, and assigned office/station. Non-deputized PNP personnel are restricted server-side to municipal `TCT`/`OVR` tickets (settled at the Municipal Treasurer's Office) and cannot record driver's license confiscations. LTO personnel and actively deputized PNP/HPG officers issue `TOP`/`e-TOP` instruments routed to LTO Antique LETAS.
+2. **15-working-day settlement & non-confiscation policy (DOTr MC 2026-001 / LTO MC MVL-2026-4846):** Citations default to `LTMS Alert Only` (routine physical license confiscation suspended), with structured fields for statutory impoundment/confiscation exceptions. Settlement and contest deadlines automatically exclude weekends and configured Philippine national & Antique provincial holidays (`holidays` table), flagging overdue alarms.
+3. **JAO 2014-01 tiered fines & RA 10930 demerit points:** Violation categories store severity (`Light` = 1 pt, `Less Grave` = 3 pts, `Grave` = 5 pts), statute reference, accessory penalties, and 1st/2nd/3rd/4th+ offense fine schedules. Offense tiers calculate automatically, and demerit points are officially applied only upon settlement or past-deadline finality (0 pts if dismissed).
+4. **Written contests, LETAS adjudication & Official Receipts:** Verified owners can file written contests (`contest_submit`) before paying; permitted personnel adjudicate (`contest_review`) as `Under Hearing`, `Granted` (marking the citation `Dismissed` with 0 fine and 0 demerit points), or `Denied`. Settled cases record structured Official Receipt numbers, receipt dates, collecting offices, and amounts paid.
+5. **PNP-HPG clearance & cross-agency endorsement:** Impounded or HPG-flagged PNP cases require Antique PHPT clearance (`hpg_clearance`) before LTO settlement, and PNP-issued `TOP`/`e-TOP` or LTO-endorsed forwarded cases are visible to LTO handling personnel.
+6. **RA 12209 ownership claims, sale reports & alarm-checked transfers:** Verified owners can claim additional vehicles or submit closed-Deed-of-Sale transfer reports (`vehicle_request_submit`) for administrator review (`vehicle_request_review`). Administrators see unsettled-alarm blocks before transferring a vehicle to a new owner and retain full `vehicle_ownership_history` records under RA 10173 privacy boundaries.
+
+For an existing database, import `database/migrations/20261124_regulatory_compliance.sql` once (idempotent on MariaDB 10.4+ and MySQL 8+).
+
 ## Database
 
-`database/ehuli.sql` contains 14 InnoDB tables, foreign keys, unique constraints, validation checks, and query indexes:
+`database/ehuli.sql` contains 17 InnoDB tables, foreign keys, unique constraints, validation checks, and query indexes:
 
 - `role_groups`, `permissions`, `role_permissions`: groups and permitted operations.
-- `municipalities`: the 18 supported Antique municipalities.
-- `users`: identities, password hashes, approval/verification, session versions.
-- `ownership_requests`: submitted claims for manual review.
+- `municipalities`, `holidays`: the 18 Antique municipalities and Philippine/Antique non-working holidays.
+- `users`: identities, password hashes, LTO deputation credentials, approval/verification, session versions.
+- `ownership_requests`, `vehicle_ownership_history`: initial claims, additional vehicle claims, RA 12209 sale/transfer reports, and ownership transfer audit log.
 - `vehicles`: registration identifiers and verified owner links.
-- `violation_types`: approved categories, assessment text, instructions and document lists.
-- `violations`, `violation_history`: citations and application history.
+- `violation_types`: approved categories, JAO 2014-01 tiered fines, RA 10930 severity/demerit points, instructions and document lists.
+- `violations`, `violation_history`, `contest_requests`: citations, driver snapshots, working-day deadlines, HPG clearance, Official Receipts, written contests, and case status history.
 - `audit_logs`: account, search, enforcement and administration activity, timestamps and IPs.
-- `system_settings`: account security and retention policy.
+- `system_settings`: account security, regulatory working-day timelines, demerit thresholds, and retention policy.
 - `auth_attempts`: persistent throttling counters.
 - `email_outbox`: resolution messages, event uniqueness, recipient snapshots, attempts, retry schedules, and delivery status.
 
-SQL reference data consists of five groups, ten permissions, the initial permission matrix, municipalities, and settings. The application deactivates accounts and retains enforcement records instead of offering hard deletion.
+SQL reference data consists of five groups, ten permissions, the initial permission matrix, municipalities, holidays, and settings. The application deactivates accounts and retains enforcement records instead of offering hard deletion.
 
 ## API and source
 
@@ -136,8 +149,9 @@ Calls use `api/index.php?action=ACTION` and same-origin session cookies. Respons
 | GET | `session`, `bootstrap`, `vehicle_search`, `report`, administrator-only `email_outbox` |
 | POST | `login`, `logout`, `register`, `profile`, `password` |
 | POST, multipart | `identity_check` (provider configuration required) |
-| POST, administrator | `user_save`, `owner_verify`, `vehicle_save`, `vehicle_link`, `type_save`, `permissions_save`, `settings_save`, `email_process`, `email_retry` |
-| POST, permitted personnel | `violation_create`, `violation_status` |
+| POST, owner | `contest_submit`, `vehicle_request_submit` |
+| POST, administrator | `user_save`, `owner_verify`, `vehicle_save`, `vehicle_link`, `vehicle_request_review`, `type_save`, `permissions_save`, `settings_save`, `holiday_save`, `holiday_delete`, `email_process`, `email_retry` |
+| POST, permitted personnel | `violation_create`, `violation_status`, `contest_review`, `hpg_clearance` |
 
 `bootstrap` returns account-scoped records. Errors include 401 for authentication, 403 for permissions, 409 for conflicts, 419 for CSRF, 422 for validation, 429 for throttling, and 503 for unavailable database setup. Internal details are logged rather than exposed.
 

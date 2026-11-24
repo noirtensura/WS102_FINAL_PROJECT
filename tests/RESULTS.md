@@ -1,6 +1,22 @@
-# Verification — 1 November 2026
+# Verification — 24 November 2026
 
-Environment: Windows, XAMPP PHP 8.2.12 with PDO MySQL, MariaDB 10.4.32, Chrome through Playwright.
+Environment: Windows, XAMPP PHP 8.2.12 with PDO MySQL, MariaDB 10.4.32, Node.js v24.14.0, Python 3.13.2, Chrome through Playwright + `@axe-core/playwright`.
+
+## LTO, PNP / HPG & Vehicle Owner Regulatory Compliance Integration - 24 November 2026: PASS
+
+- Applied full end-to-end Philippine traffic regulatory integrations across database, API, and all three portals:
+  - **RA 4136 Sec. 29/62 & DILG Deputation / Ticket Separation:** `TOP`/`e-TOP` vs. municipal `TCT`/`OVR` enforcement, personnel `deputation_no`/`deputation_expiry`/`pnp_unit` tracking, server-side blocks on non-deputized PNP issuing `TOP`/`e-TOP` or recording license confiscations, and cross-agency PNP-to-LTO LETAS endorsement.
+  - **DOTr MC 2026-001 & LTO MC MVL-2026-4846:** Default `LTMS Alert Only` (non-confiscation policy), `holidays` calendar seeded with 42 Philippine National & Antique Provincial holidays (2025–2027), holiday-aware working-day deadline calculation (15 working days for LTO, 5 working days contest window, configurable municipal days), and overdue 30-day suspension alerts.
+  - **JAO 2014-01 Tiered Fines & RA 10930 Demerit Points:** Structured 1st/2nd/3rd/4th+ offense fines, severity (`Light`=1, `Less Grave`=3, `Grave`=5), automatic offense tier calculation, and owner/vehicle demerit summaries applying points only upon settlement/finality (0 pts when dismissed).
+  - **LETAS Written Contests, Adjudication & Official Receipts:** Owner written protest filing (`contest_submit`), personnel adjudication (`contest_review` -> `Under Hearing`, `Granted`/`Dismissed`, `Denied`), structured Official Receipt tracking (`or_number`, `or_date`, `collecting_office`, `amount_paid`), and PNP-HPG clearance gate (`hpg_clearance`) prior to LTO settlement.
+  - **RA 12209 Ownership Claims, Sale / Transfer Reports & Alarm Gate:** Self-service additional vehicle claims and closed-Deed-of-Sale / PNP-HPG MVCC transfer reports (`vehicle_request_submit`, `vehicle_request_review`), `vehicle_ownership_history` audit trail, and unsettled-alarm transfer blocks with documented override support.
+- `python tests/regulatory_smoke.py --browser`: **197 API/database assertions and 26 browser E2E assertions passed** against an isolated database, including 320/390/1440px viewport checks and WCAG 2.1 AA Axe checks across Admin, Deputized PNP-HPG, LTO, and Vehicle Owner workspaces.
+- `python tests/backend_smoke.py --browser`: **423 API/database assertions and 430 browser assertions passed** (including all 20 routes across 320/390/1440px dark & light themes and WCAG 2.1 AA Axe checks).
+- `python tests/email_smoke.py`: **232 email/seed assertions passed** (loopback SMTP only; zero external mail sent).
+- `python tests/identity_smoke.py` & `node tests/identity_frontend_smoke.cjs`: **213 API assertions + browser checks passed**.
+- `node tests/api_client_smoke.cjs` (**11/11 passed**) & `node tests/settlement_frontend_smoke.cjs` (**32 browser assertions passed**).
+- `php tests/verify_system.php`: **50 passed, 0 failed** (all 17 core tables, strict types, zero inline scripts, strict CSP headers, and `api/health.php`).
+- Verified `database/migrations/20261124_regulatory_compliance.sql` runs cleanly and idempotently (2x) against both a fresh 14-table legacy schema snapshot and the local XAMPP `ehuli` database (all pre-existing row counts preserved identically; 42 holidays seeded; pre-migration backup saved in scratch).
 
 ## Antique settlement guide - 14 November 2026: PASS
 

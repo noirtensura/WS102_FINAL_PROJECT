@@ -10,8 +10,9 @@
   const apiURL = new URL('api/index.php', EH.baseURL);
   EH.MUNICIPALITIES = ['Anini-y', 'Barbaza', 'Belison', 'Bugasong', 'Caluya', 'Culasi', 'Hamtic', 'Laua-an', 'Libertad', 'Pandan', 'Patnongon', 'San Jose de Buenavista', 'San Remigio', 'Sebaste', 'Sibalom', 'Tibiao', 'Tobias Fornier', 'Valderrama'];
   EH.GROUP_LABEL = { admin: 'Administrator', lto: 'LTO Personnel', lto_sup: 'LTO Supervisor', pnp: 'PNP Personnel', owner: 'Vehicle Owner' };
-  EH.STATUSES = ['Pending', 'Under Review', 'Settled', 'Forwarded'];
-  EH.data = { users: [], vehicles: [], violations: [], audit: [], types: [], permissions: [], municipalities: [], settings: {}, ownershipRequests: [] };
+  EH.STATUSES = ['Pending', 'Under Review', 'Contested', 'Settled', 'Dismissed', 'Forwarded'];
+  EH.data = { users: [], vehicles: [], violations: [], audit: [], types: [], permissions: [], municipalities: [], settings: {}, ownershipRequests: [], myVehicleRequests: [], holidays: [], demeritSummary: null };
+  EH.fmtPHP = amount => amount == null || amount === '' ? '' : 'PHP ' + Number(amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   EH.user = null;
   EH.csrfToken = '';
   EH.backendAvailable = false;

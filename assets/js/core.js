@@ -113,16 +113,29 @@
     return Math.ceil((d.getTime() - Date.now()) / 86400000);
   };
   EH.caseStepper = status => {
+    const resolved = status === 'Settled' || status === 'Dismissed';
     const steps = [
       { key: 'Pending', label: 'Recorded' },
-      { key: 'Review', label: status === 'Forwarded' ? 'Forwarded' : 'Under Review' },
-      { key: 'Settled', label: 'Settled' }
+      { key: 'Review', label: status === 'Contested' ? 'Contested' : status === 'Forwarded' ? 'Forwarded' : 'Under Review' },
+      { key: 'Resolved', label: status === 'Dismissed' ? 'Dismissed' : 'Settled' }
     ];
-    const activeIdx = status === 'Settled' ? 2 : (status === 'Under Review' || status === 'Forwarded') ? 1 : 0;
+    const activeIdx = resolved ? 2 : (status === 'Under Review' || status === 'Contested' || status === 'Forwarded') ? 1 : 0;
     return `<ol class="case-stepper" aria-label="Case progress">${steps.map((step, i) => {
-      const state = i < activeIdx || (status === 'Settled' && i === 2) ? 'done' : i === activeIdx ? 'current' : 'todo';
+      const state = i < activeIdx || (resolved && i === 2) ? 'done' : i === activeIdx ? 'current' : 'todo';
       return `<li class="cs-step cs-${state}"><span class="cs-dot">${state === 'done' ? I('check', 'sm') : i + 1}</span><span class="cs-lbl">${esc(step.label)}</span></li>`;
     }).join('')}</ol>`;
+  };
+  EH.deadlineBadge = v => {
+    if (!v || v.status === 'Settled' || v.status === 'Dismissed' || !v.settlementDueDate) return '';
+    if (v.isOverdue) {
+      const over = Math.abs(Number(v.workingDaysLeft) || 1);
+      return EH.badge(`Overdue · ${over} working day${over === 1 ? '' : 's'}`, 'bad');
+    }
+    if (v.workingDaysLeft === 0) return EH.badge('Due today', 'warn');
+    if (typeof v.workingDaysLeft === 'number') {
+      return EH.badge(`${v.workingDaysLeft} working day${v.workingDaysLeft === 1 ? '' : 's'} left`, v.workingDaysLeft <= 3 ? 'warn' : 'info');
+    }
+    return '';
   };
   EH.monthKey = s => s.slice(0, 7);
   EH.initials = n => String(n).replace(/^(PO\d|PCpl|PSSg)\s/, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -175,7 +188,7 @@
     return src ? `<img src="${src}" alt="${esc(a)}" class="agency-seal ${cls}">` : '';
   };
 
-  const TONE = { Pending:'warn', 'Under Review':'info', Settled:'ok', Forwarded:'violet', Unsettled:'warn', Resolved:'ok', Active:'ok', Inactive:'mute', Suspended:'bad', Verified:'ok', Expired:'bad', Conduction:'info' };
+  const TONE = { Pending:'warn', 'Under Review':'info', Contested:'warn', Settled:'ok', Dismissed:'ok', Forwarded:'violet', Unsettled:'warn', Resolved:'ok', Active:'ok', Inactive:'mute', Suspended:'bad', Verified:'ok', Expired:'bad', Conduction:'info', Light:'info', 'Less Grave':'warn', Grave:'bad', Deputized:'ok', Cleared:'ok', Granted:'ok', Denied:'bad', Submitted:'warn', 'Under Hearing':'info', Approved:'ok', Rejected:'bad', Reviewed:'info', TOP:'warn', 'e-TOP':'warn', TCT:'info', OVR:'info', National:'info', Provincial:'violet' };
   EH.badge = (t, tone) => `<span class="badge b-${tone || TONE[t] || 'mute'}">${esc(t)}</span>`;
   EH.agencyTag = a => a === 'LTO'
     ? `<span class="tag tag-lto"><img src="${EH.agencyImg('LTO')}" alt="" class="tag-logo">LTO</span>`
@@ -629,7 +642,7 @@
             <div class="full action-status" id="password-status" aria-live="polite" hidden></div>
             <div class="full field-error" id="password-error" role="alert"></div><div class="full"><button class="btn btn-p" type="submit">Update password</button></div></form></div>
         </div><div class="card card-b account-summary"><div class="ucell"><div class="avatar lg">${esc(EH.initials(u.name))}</div><div><h2 class="form-section-title">${esc(u.name)}</h2><p class="muted">${esc(u.username)}</p></div></div><div class="divider"></div>
-          <dl class="kv"><dt>Account type</dt><dd>${esc(EH.GROUP_LABEL[u.group] || u.role)}</dd><dt>Status</dt><dd>${EH.badge(u.status)}</dd>${u.role === 'owner' ? `<dt>Verification</dt><dd>${EH.badge(u.verification)}</dd><dt>License number</dt><dd class="mono">${esc(u.license || 'Not provided')}</dd>` : ''}<dt>Member since</dt><dd class="mono">${EH.fmtDate(u.created)}</dd><dt>Last sign-in</dt><dd class="mono">${EH.fmtDT(u.lastLogin)}</dd></dl>
+          <dl class="kv"><dt>Account type</dt><dd>${esc(EH.GROUP_LABEL[u.group] || u.role)}</dd><dt>Status</dt><dd>${EH.badge(u.status)}</dd>${u.role === 'owner' ? `<dt>Verification</dt><dd>${EH.badge(u.verification)}</dd><dt>License number</dt><dd class="mono">${esc(u.license || 'Not provided')}</dd>${EH.data.demeritSummary ? `<dt>RA 10930 Demerits</dt><dd class="mono">${esc(EH.data.demeritSummary.appliedPoints)} applied (${esc(EH.data.demeritSummary.standing)})</dd>` : ''}` : ''}${u.role === 'personnel' ? `<dt>Badge / ID</dt><dd class="mono">${esc(u.badgeId || 'Not provided')}</dd>${u.pnpUnit ? `<dt>Assigned unit</dt><dd>${esc(u.pnpUnit)}</dd>` : ''}<dt>Ticket authority</dt><dd>${u.agency === 'LTO' ? EH.badge('LTO TOP / e-TOP', 'ok') : u.deputized ? EH.badge('LTO-Deputized (' + u.deputationNo + ')', 'ok') : EH.badge('Municipal TCT / OVR Only', 'info')}</dd>` : ''}<dt>Member since</dt><dd class="mono">${EH.fmtDate(u.created)}</dd><dt>Last sign-in</dt><dd class="mono">${EH.fmtDT(u.lastLogin)}</dd></dl>
           ${ownerControls}
           <p class="hint" style="margin-top:18px">Contact an administrator to correct verified identity or role details.</p></div></div>`;
       EH.pwToggle(root);

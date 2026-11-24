@@ -7681,4 +7681,10 @@ body.sheet-open {
     width: 13px;
     height: 13px;
   }
+  .btn,
+  .badge {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }

@@ -128,7 +128,14 @@
     const initialAgency = new URLSearchParams(location.search).get('agency') === 'PNP' ? 'PNP' : 'LTO';
     agency.value = initialAgency;
     $('#municipality').insertAdjacentHTML('beforeend', EH.MUNICIPALITIES.map(m => `<option>${esc(m)}</option>`).join(''));
-    const updateLink = () => { $('#back-to-signin').href = 'ehuli.php?role=personnel&agency=' + agency.value; };
+    const updateLink = () => {
+      $('#back-to-signin').href = 'ehuli.php?role=personnel&agency=' + agency.value;
+      const isPnp = agency.value === 'PNP';
+      ['#deputation-no-field', '#deputation-exp-field', '#deputation-hint'].forEach(sel => {
+        const el = $(sel, form);
+        if (el) el.hidden = !isPnp;
+      });
+    };
     agency.onchange = updateLink;
     form.onreset = () => { clearIdentity(); resetPwMeter(); setTimeout(() => { agency.value = initialAgency; errorBox.innerHTML = ''; updateLink(); updateIdType(); updateProgress(); }, 0); };
     updateLink();
@@ -147,7 +154,7 @@
     const body = { role, name: value('#full-name'), email: value('#email'), phone: value('#phone'), password: $('#register-password').value };
     if (identityToken) body.identityToken = identityToken;
     if (role === 'owner') Object.assign(body, { license: value('#license'), plate: value('#plate'), mv: value('#mv'), vehicleType: value('#vehicle-type'), makeModel: value('#make-model') });
-    else Object.assign(body, { badgeId: value('#badge'), agency: value('#agency'), municipality: value('#municipality'), position: value('#position') });
+    else Object.assign(body, { badgeId: value('#badge'), agency: value('#agency'), municipality: value('#municipality'), position: value('#position'), ...(value('#pnp-unit') ? { pnpUnit: value('#pnp-unit') } : {}), ...(value('#deputation-no') ? { deputationNo: value('#deputation-no'), ...(value('#deputation-expiry') ? { deputationExpiry: value('#deputation-expiry') } : {}) } : {}) });
     sending = true; submit.disabled = true; submit.setAttribute('aria-busy', 'true'); submit.textContent = 'Submitting...';
     try {
       const result = await EH.api('register', { method: 'POST', body });

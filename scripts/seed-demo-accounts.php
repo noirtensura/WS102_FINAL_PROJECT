@@ -62,12 +62,12 @@ try {
         ['owner' => 5, 'plate' => 'KPS-3605', 'mv' => '0601-00000942106', 'type' => 'Motorcycle', 'make' => 'Suzuki', 'model' => 'Burgman Street', 'color' => 'Black', 'categories' => [1, 3, 5]],
     ];
     $categories = [
-        ['code' => 'RA-8750', 'name' => 'Failure to Wear Standard Seat Belt', 'penalty' => 'PHP 1,000.00 First Offense / PHP 2,000.00 Second Offense (RA 8750)', 'note' => 'Pay the prescribed fine under Republic Act No. 8750 (Seat Belts Use Act) at the LTO Antique District Office Cashier (Precioso St., DPWH Compound, Brgy. 6, San Jose de Buenavista, Antique) and keep the official receipt.', 'docs' => ['Temporary Operator\'s Permit (TOP) / Citation Ticket', 'Valid Driver\'s License', 'Vehicle OR/CR']],
-        ['code' => 'RA-10054', 'name' => 'No Standard Protective Motorcycle Helmet', 'penalty' => 'PHP 1,500.00 First Offense / PHP 3,000.00 Second Offense (RA 10054)', 'note' => 'Settle the penalty under Republic Act No. 10054 (Motorcycle Helmet Act) at the LTO Antique District Office (San Jose de Buenavista) or the issuing Municipal Police Station & Municipal Treasurer\'s Office. Motorcycle riders and back-riders must wear ICC/PS-certified helmets.', 'docs' => ['Citation Ticket / Temporary Operator\'s Permit (TOP)', 'Valid Driver\'s License (Restriction Code 1 / DL Code A)', 'Motorcycle OR/CR']],
-        ['code' => 'JAO-008B', 'name' => 'Disobeying Traffic Control Signals / No-Entry Sign', 'penalty' => 'PHP 1,000.00 (DOTR-LTO JAO 2014-01 Sec. I-G)', 'note' => 'Appear at the LTO Antique District Office (Precioso St., DPWH Compound, Brgy. 6, San Jose de Buenavista) or the issuing PNP Municipal Traffic Enforcement Unit & Municipal Treasurer\'s Office with the citation ticket for adjudication and payment.', 'docs' => ['Citation Ticket / TOP', 'Valid Driver\'s License', 'Vehicle OR/CR']],
-        ['code' => 'JAO-018B', 'name' => 'Loading or Unloading in Prohibited Zone', 'penalty' => 'PHP 1,000.00 (DOTR-LTO JAO 2014-01)', 'note' => 'Settle the citation at the LTO Antique District Office (San Jose de Buenavista) or the issuing Municipal Police Station & Municipal Treasurer\'s Office within the contestation period stated on the ticket.', 'docs' => ['Citation Ticket / TOP', 'Valid Driver\'s License', 'Vehicle OR/CR']],
-        ['code' => 'JAO-026', 'name' => 'Driving an Unregistered / Expired Motor Vehicle', 'penalty' => 'PHP 10,000.00 (DOTR-LTO JAO 2014-01 Sec. II-A)', 'note' => 'Renew the expired motor vehicle registration at the LTO Antique District Office (Precioso St., DPWH Compound, Brgy. 6, San Jose de Buenavista, Antique) and present the updated Official Receipt (OR) alongside the citation ticket for settlement.', 'docs' => ['Temporary Operator\'s Permit (TOP) / Citation Ticket', 'Renewed LTO Official Receipt (OR) and Certificate of Registration (CR)', 'Valid Driver\'s License', 'CTPL Insurance & Emission/MVIC Certificate']],
-        ['code' => 'RA4136-42', 'name' => 'Obstruction of Pedestrian Crosswalk', 'penalty' => 'PHP 1,000.00 (RA 4136 / Municipal Traffic Code)', 'note' => 'Present the traffic citation ticket at the issuing Municipal Police Station Traffic Unit & Municipal Treasurer\'s Office or at the LTO Antique District Office (San Jose de Buenavista) to complete payment and record clearance.', 'docs' => ['Citation Ticket', 'Valid Driver\'s License', 'Vehicle OR/CR']],
+        ['code' => 'RA-8750', 'name' => 'Failure to Wear Standard Seat Belt', 'penalty' => 'PHP 1,000.00 (1st) / PHP 2,000.00 (2nd) / PHP 5,000.00 (3rd) (RA 8750)', 'severity' => 'Light', 'demerits' => 1, 'f1' => '1000.00', 'f2' => '2000.00', 'f3' => '5000.00', 'f4' => '5000.00', 'accessory' => '1-week DL suspension on 3rd offense', 'basis' => 'RA 8750', 'note' => 'Pay the prescribed fine under Republic Act No. 8750 (Seat Belts Use Act) at the LTO Antique District Office Cashier (Precioso St., DPWH Compound, Brgy. 6, San Jose de Buenavista, Antique) and keep the official receipt.', 'docs' => ['Temporary Operator\'s Permit (TOP) / Citation Ticket', 'Valid Driver\'s License', 'Vehicle OR/CR']],
+        ['code' => 'RA-10054', 'name' => 'No Standard Protective Motorcycle Helmet', 'penalty' => 'PHP 1,500.00 (1st) / PHP 3,000.00 (2nd) / PHP 5,000.00 (3rd) / PHP 10,000.00 (4th+) (RA 10054)', 'severity' => 'Less Grave', 'demerits' => 3, 'f1' => '1500.00', 'f2' => '3000.00', 'f3' => '5000.00', 'f4' => '10000.00', 'accessory' => 'DL confiscation on 4th offense', 'basis' => 'RA 10054', 'note' => 'Settle the penalty under Republic Act No. 10054 (Motorcycle Helmet Act) at the LTO Antique District Office (San Jose de Buenavista) or the issuing Municipal Police Station & Municipal Treasurer\'s Office. Motorcycle riders and back-riders must wear ICC/PS-certified helmets.', 'docs' => ['Citation Ticket / Temporary Operator\'s Permit (TOP)', 'Valid Driver\'s License (Restriction Code 1 / DL Code A)', 'Motorcycle OR/CR']],
+        ['code' => 'JAO-008B', 'name' => 'Disobeying Traffic Control Signals / No-Entry Sign', 'penalty' => 'PHP 1,000.00 (DOTR-LTO JAO 2014-01 Sec. I-G)', 'severity' => 'Light', 'demerits' => 1, 'f1' => '1000.00', 'f2' => '1000.00', 'f3' => '1000.00', 'f4' => '1000.00', 'accessory' => '', 'basis' => 'JAO 2014-01 Sec. I-G', 'note' => 'Appear at the LTO Antique District Office (Precioso St., DPWH Compound, Brgy. 6, San Jose de Buenavista) or the issuing PNP Municipal Traffic Enforcement Unit & Municipal Treasurer\'s Office with the citation ticket for adjudication and payment.', 'docs' => ['Citation Ticket / TOP', 'Valid Driver\'s License', 'Vehicle OR/CR']],
+        ['code' => 'JAO-018B', 'name' => 'Loading or Unloading in Prohibited Zone', 'penalty' => 'PHP 1,000.00 (DOTR-LTO JAO 2014-01)', 'severity' => 'Light', 'demerits' => 1, 'f1' => '1000.00', 'f2' => '1000.00', 'f3' => '1000.00', 'f4' => '1000.00', 'accessory' => '', 'basis' => 'JAO 2014-01', 'note' => 'Settle the citation at the LTO Antique District Office (San Jose de Buenavista) or the issuing Municipal Police Station & Municipal Treasurer\'s Office within the contestation period stated on the ticket.', 'docs' => ['Citation Ticket / TOP', 'Valid Driver\'s License', 'Vehicle OR/CR']],
+        ['code' => 'JAO-026', 'name' => 'Driving an Unregistered / Expired Motor Vehicle', 'penalty' => 'PHP 10,000.00 (DOTR-LTO JAO 2014-01 Sec. II-A)', 'severity' => 'Less Grave', 'demerits' => 3, 'f1' => '10000.00', 'f2' => '10000.00', 'f3' => '10000.00', 'f4' => '10000.00', 'accessory' => 'Vehicle impoundment if expired > 1 month', 'basis' => 'JAO 2014-01 Sec. II-A', 'note' => 'Renew the expired motor vehicle registration at the LTO Antique District Office (Precioso St., DPWH Compound, Brgy. 6, San Jose de Buenavista, Antique) and present the updated Official Receipt (OR) alongside the citation ticket for settlement.', 'docs' => ['Temporary Operator\'s Permit (TOP) / Citation Ticket', 'Renewed LTO Official Receipt (OR) and Certificate of Registration (CR)', 'Valid Driver\'s License', 'CTPL Insurance & Emission/MVIC Certificate']],
+        ['code' => 'RA4136-42', 'name' => 'Obstruction of Pedestrian Crosswalk', 'penalty' => 'PHP 1,000.00 (RA 4136 / Municipal Traffic Code)', 'severity' => 'Light', 'demerits' => 1, 'f1' => '1000.00', 'f2' => '1000.00', 'f3' => '1000.00', 'f4' => '1000.00', 'accessory' => '', 'basis' => 'RA 4136', 'note' => 'Present the traffic citation ticket at the issuing Municipal Police Station Traffic Unit & Municipal Treasurer\'s Office or at the LTO Antique District Office (San Jose de Buenavista) to complete payment and record clearance.', 'docs' => ['Citation Ticket', 'Valid Driver\'s License', 'Vehicle OR/CR']],
     ];
     $places = [
         ['San Jose de Buenavista', 'T. Fornier St. near Tradetown Public Market, Brgy. Funda-Dalipe'],
@@ -126,30 +126,36 @@ try {
         unset($account);
         $typeIds = [];
         foreach ($categories as $category) {
-            query("INSERT INTO violation_types (code,name,penalty,status,note,documents) VALUES (?,?,?,'Active',?,?)", [$category['code'], $category['name'], $category['penalty'], $category['note'], json_encode($category['docs'], JSON_THROW_ON_ERROR)]);
+            query("INSERT INTO violation_types (code,name,penalty,severity,demerit_points,fine_first,fine_second,fine_third,fine_subsequent,accessory_penalty,legal_basis,status,note,documents) VALUES (?,?,?,?,?,?,?,?,?,?,?,'Active',?,?)", [$category['code'], $category['name'], $category['penalty'], $category['severity'], $category['demerits'], $category['f1'], $category['f2'], $category['f3'], $category['f4'], $category['accessory'], $category['basis'], $category['note'], json_encode($category['docs'], JSON_THROW_ON_ERROR)]);
             $typeIds[] = (int) database()->lastInsertId();
         }
         $statuses = ['Pending', 'Under Review', 'Settled', 'Forwarded', 'Under Review', 'Settled'];
+        $holidays = holidayDateMap();
         foreach ($fleet as $index => &$vehicle) {
             $expired = in_array($index, [1, 4], true);
             $vehicle['expiry'] = $now->modify($expired ? '-2 months' : '+10 months')->format('Y-m-d');
             $owner = $accounts[$vehicle['owner']];
             query('INSERT INTO vehicles (plate,plate_key,mv_file,mv_key,vehicle_type,make,model,color,registration_status,registration_expiry,owner_id,registered_owner,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', [$vehicle['plate'], normalizedIdentifier($vehicle['plate']), $vehicle['mv'], normalizedIdentifier($vehicle['mv']), $vehicle['type'], $vehicle['make'], $vehicle['model'], $vehicle['color'], $expired ? 'Expired' : 'Active', $vehicle['expiry'], $owner['id'], $owner['name'], $now->modify('-150 days')->format('Y-m-d H:i:s')]);
             $vehicle['id'] = (int) database()->lastInsertId();
+            recordOwnershipHistory($vehicle['id'], $owner['id'], $owner['name'], $accounts[0]['id'], 'Verified provincial vehicle registration');
             foreach ($vehicle['categories'] as $offset => $categoryIndex) {
                 $number = $index * 3 + $offset;
                 $agency = $number % 2 === 0 ? 'LTO' : 'PNP';
+                $ticketType = $agency === 'LTO' ? 'e-TOP' : 'TCT';
                 $officerId = $accounts[$agency === 'LTO' ? 2 : 1]['id'];
                 [$municipality, $location] = $places[$number % count($places)];
                 $at = $now->setTime(9 + ($number % 7), 15)->modify('-' . (2 + $number * 3) . ' days');
                 $status = $statuses[$number % count($statuses)];
                 $remarks = $remarksList[$number];
-                query("INSERT INTO violations (vehicle_id,type_id,recorded_by,agency,municipality,location,occurred_at,status,remarks,created_at) VALUES (?,?,?,?,?,?,?,'Pending',?,?)", [$vehicle['id'], $typeIds[$categoryIndex], $officerId, $agency, $municipality, $location, $at->format('Y-m-d H:i:s'), $remarks, $at->format('Y-m-d H:i:s')]);
+                $cat = $categories[$categoryIndex];
+                $contestDue = addWorkingDays($at->format('Y-m-d H:i:s'), 5, $holidays);
+                $settleDue = addWorkingDays($at->format('Y-m-d H:i:s'), $agency === 'LTO' ? 15 : 7, $holidays);
+                query("INSERT INTO violations (vehicle_id,type_id,recorded_by,agency,handled_by_agency,ticket_type,driver_name,driver_license_no,license_classification,snapshot_owner_id,snapshot_registered_owner,offense_count,assessed_fine,demerit_points,demerit_applied,enforcement_action,municipality,location,occurred_at,contest_due_date,settlement_due_date,status,remarks,created_at) VALUES (?,?,?,?,?,?,?,?,?,'Non-Professional',?,?,1,?,?,0,'LTMS Alert Only',?,?,?,?,?,'Pending',?,?)", [$vehicle['id'], $typeIds[$categoryIndex], $officerId, $agency, $agency, $ticketType, $owner['name'], $owner['license'], $owner['id'], $owner['name'], $cat['f1'], $cat['demerits'], $municipality, $location, $at->format('Y-m-d H:i:s'), $contestDue, $settleDue, $remarks, $at->format('Y-m-d H:i:s')]);
                 $violationId = (int) database()->lastInsertId();
                 $citation = 'EH-' . $at->format('Y') . '-' . str_pad((string) $violationId, 7, '0', STR_PAD_LEFT);
                 query('UPDATE violations SET citation=? WHERE id=?', [$citation, $violationId]);
                 $initialNote = $agency === 'LTO'
-                    ? 'Temporary Operator\'s Permit (TOP) issued during LTO roadside enforcement inspection.'
+                    ? 'Electronic Temporary Operator\'s Permit (e-TOP) issued during LTO roadside enforcement inspection (LTMS Alert Only).'
                     : 'Official Traffic Citation Ticket (TCT) issued by PNP Municipal Traffic Enforcement Unit.';
                 query("INSERT INTO violation_history (violation_id,status,changed_by,note,created_at) VALUES (?,'Pending',?,?,?)", [$violationId, $officerId, $initialNote, $at->format('Y-m-d H:i:s')]);
                 $steps = match ($status) {
@@ -169,7 +175,12 @@ try {
                 foreach ($steps as $step => $note) {
                     query('INSERT INTO violation_history (violation_id,status,changed_by,note,created_at) VALUES (?,?,?,?,?)', [$violationId, $step, $officerId, $note, $at->modify('+' . $hours++ . ' hours')->format('Y-m-d H:i:s')]);
                 }
-                query('UPDATE violations SET status=? WHERE id=?', [$status, $violationId]);
+                if ($status === 'Settled') {
+                    $office = $agency === 'LTO' ? 'LTO Antique District Office Cashier (San Jose de Buenavista)' : "Municipal Treasurer's Office ({$municipality}, Antique)";
+                    query("UPDATE violations SET status='Settled',demerit_applied=1,or_number=?,or_date=?,collecting_office=?,amount_paid=? WHERE id=?", [$agency . '-OR-' . str_pad((string) $violationId, 5, '0', STR_PAD_LEFT), $at->format('Y-m-d'), $office, $cat['f1'], $violationId]);
+                } else {
+                    query('UPDATE violations SET status=? WHERE id=?', [$status, $violationId]);
+                }
                 $citations[] = ['citation' => $citation, 'driver' => $owner['username'], 'plate' => $vehicle['plate'], 'category' => $categories[$categoryIndex]['name'], 'agency' => $agency, 'date' => $at->format('Y-m-d H:i'), 'status' => $status];
             }
         }

@@ -53,7 +53,7 @@ try {
         throw new ApiError(400, 'Choose a valid API action.');
     }
     $getActions = ['session', 'bootstrap', 'vehicle_search', 'report', 'email_outbox'];
-    $postActions = ['login', 'logout', 'register', 'identity_check', 'profile', 'password', 'user_save', 'owner_verify', 'vehicle_save', 'vehicle_link', 'type_save', 'permissions_save', 'settings_save', 'violation_create', 'violation_status', 'email_retry', 'email_process'];
+    $postActions = ['login', 'logout', 'register', 'identity_check', 'profile', 'password', 'user_save', 'owner_verify', 'vehicle_save', 'vehicle_link', 'vehicle_request_submit', 'vehicle_request_review', 'type_save', 'permissions_save', 'settings_save', 'holiday_save', 'holiday_delete', 'violation_create', 'violation_status', 'contest_submit', 'contest_review', 'hpg_clearance', 'email_retry', 'email_process'];
     if (!in_array($action, array_merge($getActions, $postActions), true)) {
         throw new ApiError(404, 'The requested API action was not found.');
     }
@@ -133,11 +133,18 @@ try {
         'owner_verify' => actionOwnerVerify($user, $input),
         'vehicle_save' => actionVehicleSave($user, $input),
         'vehicle_link' => actionVehicleLink($user, $input),
+        'vehicle_request_submit' => actionVehicleRequestSubmit($user, $input),
+        'vehicle_request_review' => actionVehicleRequestReview($user, $input),
         'type_save' => actionTypeSave($user, $input),
         'permissions_save' => actionPermissionsSave($user, $input),
         'settings_save' => actionSettingsSave($user, $input),
+        'holiday_save' => actionHolidaySave($user, $input),
+        'holiday_delete' => actionHolidayDelete($user, $input),
         'violation_create' => actionViolationCreate($user, $input),
         'violation_status' => actionViolationStatus($user, $input),
+        'contest_submit' => actionContestSubmit($user, $input),
+        'contest_review' => actionContestReview($user, $input),
+        'hpg_clearance' => actionHpgClearance($user, $input),
         'vehicle_search' => actionVehicleSearch($user, $_GET),
         'report' => actionReport($user, $_GET),
         'email_outbox' => actionEmailOutbox($user),
@@ -145,7 +152,7 @@ try {
         'email_process' => actionEmailProcess($user),
         default => throw new ApiError(404, 'The requested API action was not found.'),
     };
-    respond($result, $action === 'violation_create' ? 201 : 200);
+    respond($result, in_array($action, ['violation_create', 'contest_submit', 'vehicle_request_submit'], true) ? 201 : 200);
 } catch (ApiError $error) {
     fail($error->httpStatus, $error->getMessage(), $error->fields);
 } catch (PDOException $error) {

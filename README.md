@@ -5,6 +5,8 @@ eHuli is a PHP/MySQL traffic violation and vehicle history application for admin
 - [XAMPP setup, account creation, SMTP configuration, and verification](ehuli.md)
 - [Complete database schema](database/ehuli.sql)
 - [Email upgrade for existing databases](database/migrations/20261101_email_outbox.sql)
+- [Identity check upgrade for existing databases](database/migrations/20261113_identity_check.sql)
+- [LTO, PNP & Owner regulatory compliance upgrade](database/migrations/20261124_regulatory_compliance.sql)
 - [Verified test results](tests/RESULTS.md)
 - [Uploaded ID checks, provider API keys, and setup](IDENTITY_VERIFICATION.md)
 - [Engineering standards and specialist skills](AGENTS.md)

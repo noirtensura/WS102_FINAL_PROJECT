@@ -103,6 +103,19 @@ ehuli_send_page_headers();
                     <label for="position">Position / designation *</label>
                     <input class="input" id="position" name="position" type="text" placeholder="Enter your designation" required>
                   </div>
+                  <div class="field full">
+                    <label for="pnp-unit">Assigned office / station / unit (optional)</label>
+                    <input class="input" id="pnp-unit" name="pnp-unit" type="text" placeholder="e.g. LTO San Jose DO, Antique PHPT, or Sibalom MPS Traffic Unit" maxlength="120">
+                  </div>
+                  <div class="field" id="deputation-no-field" hidden>
+                    <label for="deputation-no">LTO Deputation Order # (optional, PNP/HPG)</label>
+                    <input class="input mono" id="deputation-no" name="deputation-no" type="text" placeholder="Leave blank if Municipal TCT/OVR only" maxlength="64">
+                  </div>
+                  <div class="field" id="deputation-exp-field" hidden>
+                    <label for="deputation-expiry">LTO Deputation expiry date</label>
+                    <input class="input mono" id="deputation-expiry" name="deputation-expiry" type="date">
+                  </div>
+                  <p class="hint full" id="deputation-hint" hidden>Under RA 4136 Sec. 29/62 and DILG directives, only LTO-deputized PNP/HPG personnel may issue TOP/e-TOP. Non-deputized municipal police issue local TCT/OVR tickets without physical license confiscation.</p>
                 </div>
               </section>
 

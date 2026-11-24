@@ -43,16 +43,16 @@ try {
             $ids[$role] = (int) database()->lastInsertId();
         }
         $categoryDefinitions = [
-            ['JAO-018', 'Illegal Parking / Obstruction', 'PHP 1,000.00 (DOTR-LTO JAO 2014-01)', 'Present the Temporary Operator\'s Permit (TOP) or Official Citation Ticket at the issuing agency office within 72 hours (PNP) or 15 days (LTO) from apprehension.', ['Original Citation Ticket / Temporary Operator\'s Permit (TOP)', 'Valid Driver\'s License', 'Vehicle Official Receipt and Certificate of Registration (OR/CR)']],
-            ['JAO-008', 'Disregarding Traffic Signs (DTS)', 'PHP 1,000.00 (DOTR-LTO JAO 2014-01)', 'Settle the administrative fine at the LTO San Jose de Buenavista District Office or Municipal Treasurer\'s Office indicated on the citation.', ['Original Citation Ticket / Temporary Operator\'s Permit (TOP)', 'Valid Driver\'s License', 'Official Receipt of Fine Payment']],
-            ['JAO-032', 'Defective Motor Vehicle Accessories / Lights', 'PHP 5,000.00 (DOTR-LTO JAO 2014-01 Sec. II-B)', 'Correct the defective headlights, signal lights, brake lights, or side mirrors and submit the vehicle for visual inspection prior to clearance.', ['Original Citation Ticket / TOP', 'Vehicle OR/CR', 'Motor Vehicle Inspection Clearance']],
-            ['JAO-002', 'Failure to Carry OR/CR While Driving', 'PHP 1,000.00 (DOTR-LTO JAO 2014-01 Sec. I-B)', 'Present the original and current LTO Official Receipt (OR) and Certificate of Registration (CR) for verification at the adjudicating office.', ['Original Citation Ticket / TOP', 'Valid Driver\'s License', 'Current LTO Official Receipt (OR) and Certificate of Registration (CR)']],
-            ['RA4136-54', 'Stalled Vehicle / Roadway Obstruction', 'PHP 1,000.00 (RA 4136 Sec. 54)', 'Proceed to the issuing traffic enforcement unit with the citation ticket and proof of current vehicle registration to settle the violation.', ['Original Citation Ticket', 'Valid Driver\'s License', 'Vehicle OR/CR']],
+            ['JAO-018', 'Illegal Parking / Obstruction', 'PHP 1,000.00 (DOTR-LTO JAO 2014-01)', 'Light', 1, '1000.00', '1000.00', '1000.00', null, 'Towing / Impoundment if unattended', 'JAO 2014-01 Sec. I-G', 'Present the Temporary Operator\'s Permit (TOP) or Official Citation Ticket at the issuing agency office within 15 working days (LTO) or the municipal ticket deadline.', ['Original Citation Ticket / Temporary Operator\'s Permit (TOP)', 'Valid Driver\'s License', 'Vehicle Official Receipt and Certificate of Registration (OR/CR)']],
+            ['JAO-008', 'Disregarding Traffic Signs (DTS)', 'PHP 1,000.00 (DOTR-LTO JAO 2014-01)', 'Light', 1, '1000.00', '1000.00', '1000.00', null, '', 'JAO 2014-01 Sec. I-G', 'Settle the administrative fine at the LTO San Jose de Buenavista District Office or Municipal Treasurer\'s Office indicated on the citation.', ['Original Citation Ticket / Temporary Operator\'s Permit (TOP)', 'Valid Driver\'s License', 'Official Receipt of Fine Payment']],
+            ['JAO-032', 'Defective Motor Vehicle Accessories / Lights', 'PHP 5,000.00 (DOTR-LTO JAO 2014-01 Sec. II-B)', 'Less Grave', 3, '5000.00', '5000.00', '5000.00', null, 'Plate confiscation / MV inspection required', 'JAO 2014-01 Sec. II-B', 'Correct the defective headlights, signal lights, brake lights, or side mirrors and submit the vehicle for visual inspection prior to clearance.', ['Original Citation Ticket / TOP', 'Vehicle OR/CR', 'Motor Vehicle Inspection Clearance']],
+            ['JAO-002', 'Failure to Carry OR/CR While Driving', 'PHP 1,000.00 (DOTR-LTO JAO 2014-01 Sec. I-B)', 'Light', 1, '1000.00', '1000.00', '1000.00', null, '', 'JAO 2014-01 Sec. I-B', 'Present the original and current LTO Official Receipt (OR) and Certificate of Registration (CR) for verification at the adjudicating office.', ['Original Citation Ticket / TOP', 'Valid Driver\'s License', 'Current LTO Official Receipt (OR) and Certificate of Registration (CR)']],
+            ['RA4136-54', 'Stalled Vehicle / Roadway Obstruction', 'PHP 1,000.00 (RA 4136 Sec. 54)', 'Light', 1, '1000.00', '1000.00', '1000.00', null, '', 'RA 4136 Sec. 54', 'Proceed to the issuing traffic enforcement unit with the citation ticket and proof of current vehicle registration to settle the violation.', ['Original Citation Ticket', 'Valid Driver\'s License', 'Vehicle OR/CR']],
         ];
         $types = [];
-        foreach ($categoryDefinitions as [$code, $name, $penalty, $note, $docs]) {
-            query("INSERT INTO violation_types (code,name,penalty,status,note,documents) VALUES (?,?,?,'Active',?,?)", [$code, $name, $penalty, $note, json_encode($docs, JSON_THROW_ON_ERROR)]);
-            $types[] = (int) database()->lastInsertId();
+        foreach ($categoryDefinitions as [$code, $name, $penalty, $severity, $demerits, $f1, $f2, $f3, $f4, $accessory, $basis, $note, $docs]) {
+            query("INSERT INTO violation_types (code,name,penalty,severity,demerit_points,fine_first,fine_second,fine_third,fine_subsequent,accessory_penalty,legal_basis,status,note,documents) VALUES (?,?,?,?,?,?,?,?,?,?,?,'Active',?,?)", [$code, $name, $penalty, $severity, $demerits, $f1, $f2, $f3, $f4, $accessory, $basis, $note, json_encode($docs, JSON_THROW_ON_ERROR)]);
+            $types[] = ['id' => (int) database()->lastInsertId(), 'demerits' => $demerits, 'fine' => $f1];
         }
         $fleet = [
             ['FAV-2041', '0601-00000831001', 'Sedan', 'Toyota', 'Vios 1.3 XLE', 'Silver', 'San Jose de Buenavista', 'T. Fornier St. fronting San Jose Public Market, Brgy. 4', 'Vehicle left unattended for 25 minutes along yellow no-parking curb fronting the market entrance.'],
@@ -72,15 +72,20 @@ try {
             ['FBQ-1582', '0601-00000831015', 'Motorcycle', 'Kawasaki', 'Rouser NS200 FI', 'Pearl White', 'Culasi', 'Public Market Terminal Road, Brgy. Centro Sur', 'Motorcycle left idling inside the tricycle and jeepney terminal exit lane.'],
         ];
         $statuses = ['Pending', 'Under Review', 'Settled', 'Forwarded'];
+        $holidays = holidayDateMap();
         foreach ($fleet as $index => [$plate, $mv, $type, $make, $model, $color, $municipality, $location, $remarks]) {
             $expiry = (new DateTimeImmutable())->modify($index % 5 === 0 ? '-2 months' : '+8 months')->format('Y-m-d');
             query('INSERT INTO vehicles (plate,plate_key,mv_file,mv_key,vehicle_type,make,model,color,registration_status,registration_expiry,owner_id,registered_owner) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [$plate, normalizedIdentifier($plate), $mv, normalizedIdentifier($mv), $type, $make, $model, $color, $index % 5 === 0 ? 'Expired' : 'Active', $expiry, $ids['owner'], 'Rafael Reyes']);
             $vehicleId = (int) database()->lastInsertId();
+            recordOwnershipHistory($vehicleId, $ids['owner'], 'Rafael Reyes', $ids['admin'], 'Initial provincial vehicle record');
             $occurred = (new DateTimeImmutable('today 09:30'))->modify('-' . (4 + $index * 3) . ' days');
-            query("INSERT INTO violations (vehicle_id,type_id,recorded_by,agency,municipality,location,occurred_at,status,remarks,created_at) VALUES (?,?,?,'LTO',?,?,?,'Pending',?,?)", [$vehicleId, $types[$index % count($types)], $ids['personnel'], $municipality, $location, $occurred->format('Y-m-d H:i:s'), $remarks, $occurred->format('Y-m-d H:i:s')]);
+            $typeInfo = $types[$index % count($types)];
+            $contestDue = addWorkingDays($occurred->format('Y-m-d H:i:s'), 5, $holidays);
+            $settleDue = addWorkingDays($occurred->format('Y-m-d H:i:s'), 15, $holidays);
+            query("INSERT INTO violations (vehicle_id,type_id,recorded_by,agency,handled_by_agency,ticket_type,driver_name,driver_license_no,license_classification,snapshot_owner_id,snapshot_registered_owner,offense_count,assessed_fine,demerit_points,demerit_applied,enforcement_action,municipality,location,occurred_at,contest_due_date,settlement_due_date,status,remarks,created_at) VALUES (?,?,?,'LTO','LTO','e-TOP','Rafael Reyes','M06-21-847392','Non-Professional',?,'Rafael Reyes',1,?,?,0,'LTMS Alert Only',?,?,?,?,?,'Pending',?,?)", [$vehicleId, $typeInfo['id'], $ids['personnel'], $ids['owner'], $typeInfo['fine'], $typeInfo['demerits'], $municipality, $location, $occurred->format('Y-m-d H:i:s'), $contestDue, $settleDue, $remarks, $occurred->format('Y-m-d H:i:s')]);
             $violationId = (int) database()->lastInsertId();
             query('UPDATE violations SET citation=? WHERE id=?', ['EH-' . $occurred->format('Y') . '-' . str_pad((string) $violationId, 7, '0', STR_PAD_LEFT), $violationId]);
-            query("INSERT INTO violation_history (violation_id,status,changed_by,note,created_at) VALUES (?,'Pending',?,?,?)", [$violationId, $ids['personnel'], 'Citation recorded during roadside inspection and Temporary Operator\'s Permit (TOP) issued to driver.', $occurred->format('Y-m-d H:i:s')]);
+            query("INSERT INTO violation_history (violation_id,status,changed_by,note,created_at) VALUES (?,'Pending',?,?,?)", [$violationId, $ids['personnel'], 'Citation recorded during roadside inspection and e-TOP issued to driver (LTMS Alert Only).', $occurred->format('Y-m-d H:i:s')]);
             $status = $statuses[$index % count($statuses)];
             if ($status !== 'Pending') {
                 $note = match ($status) {
@@ -88,7 +93,11 @@ try {
                     'Forwarded' => 'Endorsed to LTO District Adjudication Officer for supervisory review and disposition.',
                     default => 'Driver submitted citation ticket, valid license, and vehicle OR/CR for adjudication review.',
                 };
-                query('UPDATE violations SET status=? WHERE id=?', [$status, $violationId]);
+                if ($status === 'Settled') {
+                    query("UPDATE violations SET status='Settled',demerit_applied=1,or_number=?,or_date=?,collecting_office='LTO Antique District Office Cashier (San Jose de Buenavista)',amount_paid=? WHERE id=?", ['LTO-OR-ANT-' . str_pad((string) $violationId, 5, '0', STR_PAD_LEFT), $occurred->modify('+1 day')->format('Y-m-d'), $typeInfo['fine'], $violationId]);
+                } else {
+                    query('UPDATE violations SET status=? WHERE id=?', [$status, $violationId]);
+                }
                 query('INSERT INTO violation_history (violation_id,status,changed_by,note,created_at) VALUES (?,?,?,?,?)', [$violationId, $status, $ids['personnel'], $note, $occurred->modify('+1 day')->format('Y-m-d H:i:s')]);
             }
         }

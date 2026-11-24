@@ -80,6 +80,7 @@ jobs:
           python3 tests/backend_smoke.py
           python3 tests/email_smoke.py
           python3 tests/identity_smoke.py
+          python3 tests/regulatory_smoke.py
 
       - name: Import schema, verify idempotent migrations, and run system audit
         env:
@@ -94,6 +95,8 @@ jobs:
           mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261101_email_outbox.sql
           mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261113_identity_check.sql
           mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261113_identity_check.sql
+          mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261124_regulatory_compliance.sql
+          mysql -h 127.0.0.1 -u root ehuli < database/migrations/20261124_regulatory_compliance.sql
           php -S 127.0.0.1:8080 -t . >/tmp/ehuli-server.log 2>&1 &
           sleep 2
           php tests/verify_system.php
