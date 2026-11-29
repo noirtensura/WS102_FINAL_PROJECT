@@ -65,7 +65,7 @@
     filter:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
     'x-circle':'<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
   };
-  EH.icon = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+  EH.icon = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
   const I = EH.icon;
 
   /* ---------- helpers ---------- */
@@ -155,7 +155,7 @@
     document.documentElement.dataset.theme = theme;
     if (document.body) document.body.dataset.theme = theme;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F4F7FB' : '#071226');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#f7f7f8' : '#141518');
     EH.$$('.brand-logo-img, .sb-ehuli-logo').forEach(img => {
       const cur = img.getAttribute('src') || '';
       const next = theme === 'light'
@@ -202,28 +202,16 @@
     return `<span class="plate"><span class="plate-head" aria-hidden="true"><span>PHILIPPINES</span><span>${v.plate ? 'REGION VI' : 'TEMP'}</span></span><b>${esc(code)}</b><small>${sub}</small></span>`;
   };
   EH.pageHead = (t, s, actions = '') => `<div class="page-head"><div><h1>${esc(t)}</h1>${s ? `<p>${esc(s)}</p>` : ''}</div><div class="row wrap no-print">${actions}</div></div>`;
-  EH.statCard = ({ label, value, icon, tone = 'acc', delta, href, sub }) => {
-    const body = `<div class="stat-top"><div class="ico tone-${tone}">${I(icon)}</div>${delta ? `<span class="d tone-${tone}">${esc(delta)}</span>` : href ? `<span class="stat-arrow" aria-hidden="true">${I('arrow-right', 'sm')}</span>` : ''}</div><div class="v" data-count="${value}">${value}</div><div class="l">${label}</div>${sub ? `<div class="stat-sub">${esc(sub)}</div>` : ''}<div class="stat-meter" aria-hidden="true"><i data-meter-bar></i></div>`;
+  EH.statCard = ({ label, value, tone = 'acc', delta, href, sub }) => {
+    const body = `<div class="stat-top"><div class="l">${label}</div>${delta ? `<span class="d tone-${tone}">${esc(delta)}</span>` : href ? `<span class="stat-arrow" aria-hidden="true">${I('arrow-right', 'sm')}</span>` : ''}</div><div class="v" data-count="${value}">${value}</div>${sub ? `<div class="stat-sub">${esc(sub)}</div>` : ''}`;
     return href ? `<a class="card stat stat-link stat-anim tone-${tone}" href="${esc(href)}">${body}</a>` : `<div class="card stat stat-anim tone-${tone}">${body}</div>`;
   };
   EH.countUp = root => {
     if (!root) return;
 
-    // Assign stagger indexes and normalized progress fills per KPI card grid
     EH.$$('.grid', root).forEach(grid => {
       const cards = EH.$$(':scope > .stat', grid);
-      if (!cards.length) return;
-      const vals = cards.map(c => Number(EH.$('[data-count]', c)?.dataset.count) || 0);
-      const maxVal = Math.max(1, ...vals);
-      cards.forEach((card, idx) => {
-        card.style.setProperty('--stat-i', idx);
-        const bar = EH.$('[data-meter-bar]', card);
-        if (bar) {
-          const v = vals[idx];
-          const pct = v > 0 ? Math.max(24, Math.min(100, Math.round((v / maxVal) * 100))) : 14;
-          bar.style.setProperty('--meter', pct + '%');
-        }
-      });
+      cards.forEach((card, idx) => { card.style.setProperty('--stat-i', idx); });
     });
 
     // Interactive Donut cross-highlighting (hover + keyboard focus)
@@ -270,36 +258,39 @@
     });
 
     const animTargets = EH.$$('.stat, .bars, .hbar, .donut-wrap', root);
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmt = n => (n >= 1000 ? n.toLocaleString() : String(n));
 
-    // Double-rAF guarantees initial un-animated CSS state paints before transitions start
+    if (reduced) {
+      animTargets.forEach(el => el.classList.add('is-animated'));
+      EH.$$('[data-count]', root).forEach(el => {
+        const end = Number(el.dataset.count);
+        if (!isNaN(end)) el.textContent = fmt(end);
+      });
+      return;
+    }
+
     requestAnimationFrame(() => requestAnimationFrame(() => {
       animTargets.forEach(el => el.classList.add('is-animated'));
     }));
 
-    // Smooth staggered easeOutExpo numeric count-up across all KPIs & chart counters
     const counters = EH.$$('[data-count]', root);
     counters.forEach((el, idx) => {
       const end = Number(el.dataset.count);
       if (isNaN(end)) return;
       if (end === 0) { el.textContent = '0'; return; }
-      const delay = Math.min(idx * 55, 420);
-      const duration = Math.min(1050, Math.max(620, 560 + Math.log10(end + 1) * 180));
+      const delay = Math.min(idx * 40, 200);
+      const duration = 360;
       el.textContent = '0';
       const startAt = performance.now() + delay;
-      const fmt = n => (n >= 1000 ? n.toLocaleString() : String(n));
       const tick = now => {
         if (!el.isConnected) return;
         if (now < startAt) { requestAnimationFrame(tick); return; }
         const p = Math.min(1, (now - startAt) / duration);
-        const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
-        const cur = Math.round(end * eased);
-        el.textContent = fmt(cur);
-        if (p < 1) {
-          requestAnimationFrame(tick);
-        } else {
-          el.textContent = fmt(end);
-          el.classList.add('stat-settled');
-        }
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(Math.round(end * eased));
+        if (p < 1) requestAnimationFrame(tick);
+        else el.textContent = fmt(end);
       };
       requestAnimationFrame(tick);
     });
@@ -495,10 +486,13 @@
     if (!items.some(i => i.value > 0)) return EH.empty('No activity to display', 'Monthly totals will appear when records are available.');
     const max = Math.max(1, ...items.map(i => i.value));
     const total = Math.max(1, items.reduce((a, i) => a + i.value, 0));
+    let highlightIdx = items.length - 1;
+    while (highlightIdx > 0 && items[highlightIdx].value === 0) highlightIdx--;
     return `<div class="bars">${items.map((i, k) => {
       const h = i.value > 0 ? Math.max(8, Math.round((i.value / max) * 100)) : 3;
       const pct = Math.round((i.value / total) * 100);
-      return `<div class="bc" style="--bar-i:${k}" title="${esc(i.label)}: ${i.value} (${pct}%)"><div class="bar-track"><div class="bar ${i.value === 0 ? 'is-zero' : ''}" style="--bar-h:${h}%;height:${h}%;--bar-delay:${k * 80}ms"><em data-count="${i.value}">${i.value}</em></div></div><span>${esc(i.label)}</span></div>`;
+      const isHighlight = k === highlightIdx && i.value > 0;
+      return `<div class="bc" style="--bar-i:${k}" title="${esc(i.label)}: ${i.value} (${pct}%)"><div class="bar-track"><div class="bar ${i.value === 0 ? 'is-zero' : ''} ${isHighlight ? 'is-highlight' : ''}" style="--bar-h:${h}%;height:${h}%;--bar-delay:${Math.min(k * 45, 240)}ms"><em data-count="${i.value}">${i.value}</em></div></div><span>${esc(i.label)}</span></div>`;
     }).join('')}</div>`;
   };
   EH.hbars = items => {
@@ -508,7 +502,7 @@
     return items.map((i, k) => {
       const w = Math.max(i.value > 0 ? 4 : 0, (i.value / max) * 100);
       const pct = Math.round((i.value / total) * 100);
-      return `<div class="hbar" style="--hbar-i:${k}"><span>${esc(i.label)}</span><b data-count="${i.value}" title="${pct}% of total">${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="width:${w.toFixed(1)}%;--hbar-delay:${k * 75}ms"></i></div></div>`;
+      return `<div class="hbar ${k === 0 && i.value > 0 ? 'is-lead' : ''}" style="--hbar-i:${k}"><span>${esc(i.label)}</span><b data-count="${i.value}" title="${pct}% of total">${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="width:${w.toFixed(1)}%;--hbar-delay:${Math.min(k * 45, 240)}ms"></i></div></div>`;
     }).join('');
   };
   EH.donut = (items, centerLabel = 'Total') => {
@@ -544,7 +538,7 @@
           <div class="filter-sheet-foot"><button type="button" class="btn btn-g" data-filter-reset>Reset</button><button type="button" class="btn btn-p" data-filter-apply>Apply filters</button></div>
         </div>`
       : '';
-    host.innerHTML = `<div class="tbl-card"><div class="tbl-bar">${cfg.search === false ? '' : `<div class="iwrap">${I('search')}<input class="input" type="search" value="${esc(st.q)}" placeholder="${cfg.placeholder || 'Search…'}" aria-label="Search"></div>`}
+    host.innerHTML = `<div class="tbl-card"><div class="tbl-bar">${cfg.search === false ? '' : `<div class="iwrap">${I('search')}<input class="input" type="search" value="${esc(st.q)}" placeholder="${cfg.placeholder || 'Search'}" aria-label="Search"></div>`}
       ${filterMarkup}
       <button type="button" class="btn btn-g sm tbl-clear" hidden>${I('x', 'sm')} Clear</button>
       <span class="grow"></span>${cfg.toolbar || ''}</div><div class="tbl-wrap"><table class="tbl"><thead><tr>${cfg.columns.map((c, i) => `<th class="${c.sort ? 'sortable' : ''}" data-s="${i}" ${c.sort ? 'tabindex="0" aria-sort="none"' : ''} style="${c.w ? 'width:' + c.w : ''}">${c.label}</th>`).join('')}</tr></thead><tbody></tbody></table></div><div class="tbl-foot"><span></span><div class="pager"></div></div></div>`;
@@ -626,8 +620,8 @@
       const ownerControls = (role || u.role) === 'owner'
         ? `<div class="divider"></div><div class="profile-owner-actions"><button type="button" class="sb-theme-btn" id="profile-theme-btn" data-theme-toggle="sb"></button><button type="button" class="btn btn-d block profile-signout-btn" id="profile-logout">${I('log-out', 'sm')} Sign out</button></div>`
         : '';
-      root.innerHTML = EH.pageHead('Profile & Security', 'Manage your contact details and account password.') + `
-        <div class="grid g-main"><div class="col" style="gap:18px">
+      root.innerHTML = EH.pageHead('Profile & Security', 'Manage your contact details and account password') + `
+        <div class="grid g-main"><div class="col" style="gap:16px">
           <div class="card"><div class="card-h"><h2 class="form-section-title">Contact details</h2></div><form class="card-b form-grid" id="contact-form">
             <div class="field"><label for="profile-email">Email address *</label><input class="input" type="email" id="profile-email" autocomplete="email" value="${esc(u.email)}" required maxlength="190"></div>
             <div class="field"><label for="profile-phone">Contact number</label><input class="input" type="tel" id="profile-phone" autocomplete="tel" value="${esc(u.phone)}" maxlength="30"></div>
@@ -644,7 +638,7 @@
         </div><div class="card card-b account-summary"><div class="ucell"><div class="avatar lg">${esc(EH.initials(u.name))}</div><div><h2 class="form-section-title">${esc(u.name)}</h2><p class="muted">${esc(u.username)}</p></div></div><div class="divider"></div>
           <dl class="kv"><dt>Account type</dt><dd>${esc(EH.GROUP_LABEL[u.group] || u.role)}</dd><dt>Status</dt><dd>${EH.badge(u.status)}</dd>${u.role === 'owner' ? `<dt>Verification</dt><dd>${EH.badge(u.verification)}</dd><dt>License number</dt><dd class="mono">${esc(u.license || 'Not provided')}</dd>${EH.data.demeritSummary ? `<dt>RA 10930 Demerits</dt><dd class="mono">${esc(EH.data.demeritSummary.appliedPoints)} applied (${esc(EH.data.demeritSummary.standing)})</dd>` : ''}` : ''}${u.role === 'personnel' ? `<dt>Badge / ID</dt><dd class="mono">${esc(u.badgeId || 'Not provided')}</dd>${u.pnpUnit ? `<dt>Assigned unit</dt><dd>${esc(u.pnpUnit)}</dd>` : ''}<dt>Ticket authority</dt><dd>${u.agency === 'LTO' ? EH.badge('LTO TOP / e-TOP', 'ok') : u.deputized ? EH.badge('LTO-Deputized (' + u.deputationNo + ')', 'ok') : EH.badge('Municipal TCT / OVR Only', 'info')}</dd>` : ''}<dt>Member since</dt><dd class="mono">${EH.fmtDate(u.created)}</dd><dt>Last sign-in</dt><dd class="mono">${EH.fmtDT(u.lastLogin)}</dd></dl>
           ${ownerControls}
-          <p class="hint" style="margin-top:18px">Contact an administrator to correct verified identity or role details.</p></div></div>`;
+          <p class="hint" style="margin-top:16px">Contact an administrator to correct verified identity or role details.</p></div></div>`;
       EH.pwToggle(root);
       EH.syncThemeUI();
       if (savedContactNotice) EH.setFeedback(EH.$('#contact-status', root), 'ok', savedContactNotice);
@@ -715,9 +709,9 @@
   EH.defaultNotificationsView = ({ role, getNotifications, readIds, getBackRoute, syncBell, syncPills }) => {
     let activeFilter = 'all';
     const subtitles = {
-      admin: 'Pending account verifications, unlinked vehicles, and security alerts.',
-      personnel: 'Pending citations, forwarded cases, and repeat-vehicle alerts in your agency scope.',
-      owner: 'Unsettled citations, registration reminders, and case resolution updates.'
+      admin: 'Pending account verifications, unlinked vehicles, and security alerts',
+      personnel: 'Pending citations, forwarded cases, and repeat-vehicle alerts in your agency scope',
+      owner: 'Unsettled citations, registration reminders, and case resolution updates'
     };
     return {
       title: 'Notifications',
@@ -956,7 +950,7 @@
       <div class="sb-scrim" id="scrim"></div>
       <div class="main"><header class="topbar"><button type="button" class="tb-btn menu-btn" id="menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span class="ham-ico" aria-hidden="true"><span></span><span></span><span></span></span></button>
         <div class="crumb"><span class="crumb-role">${label}</span>${I('chevron-right', 'sm')}<b id="crumb">Dashboard</b></div><span class="grow"></span>
-        <div class="sys-chip"><span class="pulse-dot" aria-hidden="true"></span><span class="sys-text">Live</span></div>
+        <div class="sys-chip"><span class="status-dot" aria-hidden="true"></span><span class="sys-text">Connected</span></div>
         <button type="button" class="tb-btn theme-btn-web" id="theme-toggle-web" data-theme-toggle="web"></button>
         <button type="button" class="tb-btn tb-bell" id="bell" title="Notifications" aria-label="Notifications">${I('bell')}<span class="dot" id="bell-dot" hidden></span></button>
         <button type="button" class="avatar tb-avatar-btn" id="tb-avatar" title="Profile & Security" aria-label="Go to profile and security">${esc(EH.initials(EH.user.name))}</button></header>

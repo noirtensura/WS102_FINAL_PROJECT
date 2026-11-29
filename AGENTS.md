@@ -14,6 +14,7 @@ Every file created or modified in this workspace (**eHuli** — Antique Province
 | `qa-debugger` | `.agents/skills/qa-debugger/SKILL.md` | Root-cause diagnosis, `php -l` / `node --check` syntax checks, and automated isolated DB/API/browser verification gates |
 | `devops-engineer` | `.agents/skills/devops-engineer/SKILL.md` | `.env.example` hygiene, `api/health.php` readiness checks, GitHub Actions CI (`.github/workflows/ci.yml`), reproducible XAMPP setup, and explicit approval before `git push` or live changes |
 | `mobile-engineer` | `.agents/skills/mobile-engineer/SKILL.md` | Mobile viewports (320px/390px), safe-area insets, touch targets, `navigator.geolocation` permission-denied/timeout fallbacks in Settlement Guide, and future native clients |
+| `unslop` | `.agents/skills/unslop/SKILL.md` | UI craft audit and redline polish across all views (`php/*.php`, `assets/css/ehuli.css`, `assets/js/*.js`): 4px spacing grid, restrained neutral ramp + single accent, line icons, concise sentence-case copy, tabular figures, quiet chrome, and purposeful motion (CC BY 4.0 by Damir Sokolovsky / `@heydamir`) |
 
 ## Mandatory Per-File Checklist
 1. **Reconnaissance & Guardian Baseline**: Check `git status --short` and existing callers/tests before editing; preserve unrelated code, local untracked credential files (`config/*.local.php`, `storage/*`), and existing design tokens.

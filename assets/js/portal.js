@@ -7,38 +7,38 @@
     owner: {
       role: 'owner',
       agency: null,
-      subtitle: 'ACCESS YOUR ACCOUNT',
-      label: 'Username or Email',
-      placeholder: 'Enter your username, license number, or email',
+      subtitle: 'Access your account',
+      label: 'Username or email',
+      placeholder: 'Username, license number, or email',
       icon: 'user',
-      submit: 'Sign In'
+      submit: 'Sign in'
     },
     lto: {
       role: 'personnel',
       agency: 'LTO',
-      subtitle: 'LTO PERSONNEL PORTAL',
-      label: 'Username or Badge ID',
-      placeholder: 'Enter your LTO username or badge ID',
+      subtitle: 'LTO personnel portal',
+      label: 'Username or badge ID',
+      placeholder: 'LTO username or badge ID',
       icon: 'card-badge',
-      submit: 'Sign In as LTO Personnel'
+      submit: 'Sign in as LTO personnel'
     },
     pnp: {
       role: 'personnel',
       agency: 'PNP',
-      subtitle: 'PNP PERSONNEL PORTAL',
-      label: 'Username or Badge ID',
-      placeholder: 'Enter your PNP username or badge ID',
+      subtitle: 'PNP personnel portal',
+      label: 'Username or badge ID',
+      placeholder: 'PNP username or badge ID',
       icon: 'card-badge',
-      submit: 'Sign In as PNP Personnel'
+      submit: 'Sign in as PNP personnel'
     },
     admin: {
       role: 'admin',
       agency: null,
-      subtitle: 'ADMINISTRATOR PORTAL',
-      label: 'Admin Username or Email',
-      placeholder: 'Enter your administrator username or email',
+      subtitle: 'Administrator portal',
+      label: 'Admin username or email',
+      placeholder: 'Administrator username or email',
       icon: 'shield',
-      submit: 'Sign In as Administrator'
+      submit: 'Sign in as administrator'
     }
   };
 
@@ -114,12 +114,12 @@
 
     if (adminToggleBtn) {
       adminToggleBtn.innerHTML = isAdmin
-        ? `<span>&#8592; Back to Owner / Personnel Login</span>`
-        : `<span>System Administrator Login</span><span class="ls-ext-arrow" aria-hidden="true">&#8599;</span>`;
+        ? `<span>&#8592; Back to owner / personnel login</span>`
+        : `<span>System administrator login</span><span class="ls-ext-arrow" aria-hidden="true">&#8599;</span>`;
     }
 
     if (isAdmin) {
-      $('#bottom-action').innerHTML = '<span class="ls-reg-muted">Administrator accounts are managed internally.</span>';
+      $('#bottom-action').innerHTML = '<span class="ls-reg-muted">Administrator accounts are managed internally</span>';
     } else if (active === 'owner') {
       $('#bottom-action').innerHTML = `<span>New vehicle owner?</span> <a class="ls-reg-link" href="owner-register.php">Create an account</a>`;
     } else {

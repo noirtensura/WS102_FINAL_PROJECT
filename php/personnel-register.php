@@ -8,7 +8,7 @@ ehuli_send_page_headers();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071226">
+  <meta name="theme-color" content="#141518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Personnel registration &middot; eHuli</title>
@@ -16,7 +16,7 @@ ehuli_send_page_headers();
   <link rel="apple-touch-icon" href="../assets/images/ehuli-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/ehuli.css">
 </head>
 <body>
@@ -36,7 +36,7 @@ ehuli_send_page_headers();
         <div class="reg-head">
           <div>
             <h1 id="registration-title">Personnel registration</h1>
-            <p>Provide your contact details and agency assignment for personnel registration.</p>
+            <p>Provide your contact details and agency assignment for personnel registration</p>
           </div>
         </div>
 
@@ -44,25 +44,25 @@ ehuli_send_page_headers();
           <div class="service-notice" id="registration-status">Your registration will be reviewed by an administrator before account access is granted.</div>
 
           <div class="reg-grid">
-            <div class="col" style="gap:22px">
+            <div class="col" style="gap:24px">
               <section aria-labelledby="identity-title">
                 <h2 class="form-section-title" id="identity-title">Contact &amp; identity</h2>
                 <div class="form-grid">
                   <div class="field">
                     <label for="full-name">Full name *</label>
-                    <input class="input" id="full-name" name="full-name" type="text" placeholder="Enter your full name" autocomplete="name" required>
+                    <input class="input" id="full-name" name="full-name" type="text" placeholder="Full name" autocomplete="name" required>
                   </div>
                   <div class="field">
                     <label for="email">Email address *</label>
-                    <input class="input" id="email" name="email" type="email" placeholder="Enter your email address" autocomplete="email" required>
+                    <input class="input" id="email" name="email" type="email" placeholder="Email address" autocomplete="email" required>
                   </div>
                   <div class="field">
                     <label for="phone">Contact number *</label>
-                    <input class="input" id="phone" name="phone" type="tel" placeholder="Enter your contact number" autocomplete="tel" required>
+                    <input class="input" id="phone" name="phone" type="tel" placeholder="Contact number" autocomplete="tel" required>
                   </div>
                   <div class="field">
                     <label for="badge">Badge number / employee ID *</label>
-                    <input class="input mono" id="badge" name="badge" type="text" placeholder="Enter your agency identifier" required>
+                    <input class="input mono" id="badge" name="badge" type="text" placeholder="Badge or employee ID" required>
                   </div>
                   <div class="field">
                     <label for="register-password">Password *</label>
@@ -101,7 +101,7 @@ ehuli_send_page_headers();
                   </div>
                   <div class="field full">
                     <label for="position">Position / designation *</label>
-                    <input class="input" id="position" name="position" type="text" placeholder="Enter your designation" required>
+                    <input class="input" id="position" name="position" type="text" placeholder="Position or designation" required>
                   </div>
                   <div class="field full">
                     <label for="pnp-unit">Assigned office / station / unit (optional)</label>
