@@ -44,6 +44,11 @@ ehuli_send_page_headers();
         </div>
 
         <div class="ls-hero-copy">
+          <a class="ls-hero-onboard" id="onboarding-link-hero" data-onboarding-link href="onboarding.php">
+            <span>New to eHuli? View onboarding guide</span>
+            <span class="ls-ext-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+
           <h2 class="ls-headline">
             Traffic records, vehicle history, and clearer access across Antique
           </h2>
@@ -155,7 +160,7 @@ ehuli_send_page_headers();
         </form>
 
         <div class="ls-footer-links">
-          <a class="ls-admin-link" id="onboarding-link" href="onboarding.php">
+          <a class="ls-admin-link ls-mobile-onboard" id="onboarding-link" data-onboarding-link href="onboarding.php">
             <span>New to eHuli? View onboarding guide</span>
             <span class="ls-ext-arrow" aria-hidden="true">&rarr;</span>
           </a>

@@ -126,10 +126,8 @@
       $('#bottom-action').innerHTML = `<span>New ${cfg.agency} officer?</span> <a class="ls-reg-link" href="personnel-register.php?agency=${cfg.agency}">Request personnel access</a>`;
     }
 
-    const obLink = $('#onboarding-link');
-    if (obLink) {
-      obLink.href = isAdmin ? 'onboarding.php' : `onboarding.php?role=${active}`;
-    }
+    const obHref = isAdmin ? 'onboarding.php' : `onboarding.php?role=${active}`;
+    $$('[data-onboarding-link]').forEach(link => { link.href = obHref; });
 
     controls();
     savePreference();
