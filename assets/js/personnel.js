@@ -122,12 +122,12 @@
         const copyBtn = $('#copy-citation-btn', ov);
         if (copyBtn) copyBtn.onclick = () => EH.copy(v.citation, 'Citation number');
         const printBtn = $('#print-citation-btn', ov);
-        if (printBtn) printBtn.onclick = () => window.print();
+        if (printBtn) printBtn.onclick = () => { EH.toast('Opening print dialog...', 'info'); window.print(); };
         const contestForm = $('#contest-review-form', ov);
         if (contestForm && openContest) {
           contestForm.onsubmit = async event => {
             event.preventDefault();
-            if (!contestForm.reportValidity()) return;
+            if (!EH.checkForm(contestForm)) return;
             const btn = $('#contest-review-submit', contestForm), errEl = $('#contest-review-error', contestForm);
             btn.disabled = true; btn.setAttribute('aria-busy', 'true'); errEl.innerHTML = '';
             try {
@@ -143,7 +143,7 @@
         if (hpgForm) {
           hpgForm.onsubmit = async event => {
             event.preventDefault();
-            if (!hpgForm.reportValidity()) return;
+            if (!EH.checkForm(hpgForm)) return;
             const btn = $('#hpg-submit', hpgForm), errEl = $('#hpg-error', hpgForm);
             btn.disabled = true; btn.setAttribute('aria-busy', 'true'); errEl.innerHTML = '';
             try {
@@ -167,10 +167,10 @@
         };
         const sync = () => { syncFields(); button.disabled = saving || (!form.hidden && (!$('#case-status', form).value || !$('#case-note', form).value.trim())); };
         form.oninput = sync; form.onchange = sync;
-        $('#cancel-status-edit', form).onclick = () => { if (!saving) { form.reset(); syncFields(); setEditing(ov, false); } };
+        $('#cancel-status-edit', form).onclick = () => { if (!saving) { form.reset(); syncFields(); setEditing(ov, false); EH.toast('Status edit cancelled.', 'info'); } };
         form.onsubmit = async event => {
           event.preventDefault();
-          if (saving || !form.reportValidity()) return;
+          if (saving || !EH.checkForm(form)) return;
           const error = $('#status-error', form);
           error.innerHTML = '';
           if (!$('#case-note', form).value.trim()) {
@@ -247,6 +247,125 @@
     return `<div class="card agency-summary-card"><div class="card-h"><div><h3>Agency Case Summary</h3><p>${esc(me().agency)} handling scope by municipality</p></div>${EH.agencyTag(me().agency)}</div><div class="card-b"><div class="agency-pills"><span class="badge b-ok"><b data-count="${settled}">${settled}</b>&nbsp;Resolved</span><span class="badge b-warn"><b data-count="${pending}">${pending}</b>&nbsp;Pending</span><span class="badge b-info"><b data-count="${review}">${review}</b>&nbsp;Active</span></div>${byTown.length ? `<div class="agency-bars">${EH.hbars(byTown)}</div>` : '<p class="hint" style="margin-top:12px">Municipality totals appear once citations are recorded.</p>'}</div></div>`;
   };
 
+  const personnelOnboardingConfig = () => {
+    const isPnp = me().agency === 'PNP';
+    const trackKey = isPnp ? 'pnp' : 'lto';
+    const hasRecorded = () => records().some(v => Number(v.byId) === Number(me().id));
+    if (isPnp) {
+      return {
+        trackKey,
+        title: 'PNP Personnel Getting Started',
+        bannerTitle: 'Complete your PNP Personnel setup',
+        subtitle: 'Confirm your RA 4136 / DILG ticketing scope, vehicle lookup workflow, and Antique PHPT clearance steps',
+        publicHref: 'onboarding.php?role=pnp',
+        badgesHtml: `${EH.agencyTag('PNP')}${authorityBadge()}`,
+        checklistHint: 'Essential enforcement steps for PNP Antique and HPG officers',
+        tipsHint: 'PNP Antique ticketing and clearance scope',
+        steps: [
+          {
+            id: 'profile_security',
+            title: 'Verify badge ID, unit, and security details',
+            summary: `Confirm your badge ID${me().pnpUnit ? ` (${me().pnpUnit})` : ''} and keep your account password current.`,
+            autoDone: () => Boolean(me().email && me().badgeId),
+            cta: 'Profile & Security',
+            href: '#/profile'
+          },
+          {
+            id: 'pnp_authority',
+            title: 'Confirm RA 4136 / DILG ticketing authority',
+            summary: me().deputized
+              ? `Your account holds active LTO Deputation (${me().deputationNo}), authorizing municipal TCT/OVR and LTO-routed TOP/e-TOP citations.`
+              : 'Your account is scoped to municipal TCT and OVR ordinance tickets. Contact an administrator if you hold an LTO Deputation Order.',
+            cta: 'Record Violation',
+            href: '#/record'
+          },
+          {
+            id: 'vehicle_lookup',
+            title: 'Look up a vehicle and inspect alarms',
+            summary: 'Search by plate number, MV file number, or conduction sticker to check registration status and repeat violations.',
+            cta: 'Vehicle Search',
+            href: '#/search'
+          },
+          {
+            id: 'citation_or_hpg',
+            title: 'Record a citation or Antique PHPT clearance',
+            summary: 'Issue municipal/deputized citations and record PHPT Clearance / MVCC numbers for impounded or HPG-flagged vehicles.',
+            autoDone: hasRecorded,
+            cta: 'Case Management',
+            href: '#/cases'
+          },
+          {
+            id: 'agency_reports',
+            title: 'Review PNP reports and CSV exports',
+            summary: 'Filter citations by date range, violation type, or municipality and print or export agency reports.',
+            cta: 'Reports',
+            href: '#/reports'
+          }
+        ],
+        tips: [
+          'Under RA 4136 Sec. 29 and DILG rules, non-deputized municipal police issue TCT/OVR only and do not confiscate driver\'s licenses.',
+          'Deputized PNP/HPG TOP and e-TOP citations automatically route to LTO Antique LETAS for 15-working-day settlement.',
+          'Impounded or HPG-flagged cases require Antique PHPT clearance recorded in Case Management before LTO settlement can complete.'
+        ]
+      };
+    }
+    return {
+      trackKey,
+      title: 'LTO Personnel Getting Started',
+      bannerTitle: 'Complete your LTO Personnel setup',
+      subtitle: 'Review TOP / e-TOP ticketing, JAO 2014-01 tiered assessments, LETAS contest adjudication, and reporting',
+      publicHref: 'onboarding.php?role=lto',
+      badgesHtml: `${EH.agencyTag('LTO')}${authorityBadge()}`,
+      checklistHint: 'Essential enforcement steps for LTO Antique officers and supervisors',
+      tipsHint: 'LTO Antique enforcement and adjudication scope',
+      steps: [
+        {
+          id: 'profile_security',
+          title: 'Verify badge ID and contact details',
+          summary: 'Confirm your LTO badge identifier, agency email, and strong account password.',
+          autoDone: () => Boolean(me().email && me().badgeId),
+          cta: 'Profile & Security',
+          href: '#/profile'
+        },
+        {
+          id: 'lto_authority',
+          title: 'Review TOP / e-TOP and DOTr MC 2026-001 rules',
+          summary: 'Citations automatically apply the 15-working-day holiday-aware settlement window and JAO 2014-01 tiered fine schedule.',
+          cta: 'Record Violation',
+          href: '#/record'
+        },
+        {
+          id: 'vehicle_lookup',
+          title: 'Run a vehicle history lookup',
+          summary: 'Search plate, MV file, or conduction sticker to review prior LTO records, open alarms, and RA 10930 demerit standing.',
+          cta: 'Vehicle Search',
+          href: '#/search'
+        },
+        {
+          id: 'first_citation',
+          title: 'Record citations, contests, and OR settlements',
+          summary: 'Issue TOP/e-TOP citations and manage LETAS contest rulings or Official Receipt settlements in Case Management.',
+          autoDone: hasRecorded,
+          cta: 'Case Management',
+          href: '#/cases'
+        },
+        {
+          id: 'agency_reports',
+          title: 'Review LTO enforcement reports and CSV export',
+          summary: 'Filter LTO enforcement data by period, offense category, or Antique municipality and export CSV summaries.',
+          cta: 'Reports',
+          href: '#/reports'
+        }
+      ],
+      tips: [
+        'Under DOTr MC 2026-001, routine on-the-spot confiscation uses LTMS Alert tagging rather than physical license confiscation.',
+        'Marking a citation Dismissed exonerates the motorist with PHP 0 fine and 0 RA 10930 demerit points.',
+        'Resolving a verified linked owner\'s citation automatically queues a resolution confirmation email.'
+      ]
+    };
+  };
+  const onboarding = EH.createOnboardingView(personnelOnboardingConfig);
+
   const dashboard = {
     title: 'Dashboard',
     render(root, ctx) {
@@ -257,6 +376,7 @@
       const contestedCount = all.filter(v => v.status === 'Contested').length;
       const resolvedCount = all.filter(v => v.status === 'Settled' || v.status === 'Dismissed').length;
       root.innerHTML = `<div class="hero hero-split"><div class="hero-copy"><div class="hero-eyebrow">${EH.agencyTag(me().agency)}${authorityBadge()}</div><h1>${esc(me().agency)} personnel workspace</h1><p>${esc(me().name)} &middot; Record traffic citations, manage LETAS and municipal adjudication, and inspect Antique vehicle histories</p></div><div class="row wrap hero-actions">${can('create_violation') ? `<a class="btn btn-p" href="#/record">${I('plus')} Record violation</a>` : ''}${can('search_vehicle') ? `<a class="btn btn-g" href="#/search">${I('search')} Search vehicle</a>` : ''}</div></div>
+        ${EH.onboardingBanner(personnelOnboardingConfig())}
         ${(overdueCount || contestedCount) ? `<div class="alert al-warn sect">${I('alert')}<span>${overdueCount ? `<b>${overdueCount} overdue citation${overdueCount === 1 ? '' : 's'}</b> past settlement deadline (LTMS Alarm / 30-day suspension alert). ` : ''}${contestedCount ? `<b>${contestedCount} contested case${contestedCount === 1 ? '' : 's'}</b> awaiting adjudication review.` : ''}</span></div>` : ''}
         <div class="grid g4 sect">${[
           { label: esc(me().agency) + ' records', value: all.length, tone: 'acc', href: '#/cases', sub: `${resolvedCount} resolved` },
@@ -268,6 +388,7 @@
         <div class="card"><div class="card-h"><div><h3>Case status</h3><p>Status breakdown for ${esc(me().agency)}</p></div></div><div class="card-b">${EH.donut(statuses, 'Records')}</div></div></div>
         <div class="grid g-main sect"><div class="card"><div class="card-h"><h3>Recent ${esc(me().agency)} records</h3><a class="btn btn-g sm" href="#/cases">View all ${I('arrow-right', 'sm')}</a></div>${newest(all).slice(0, 5).map(v => `<div class="list-i">${EH.plate(vehicle(v.vehicleId), true)}<div class="t"><b>${esc(category(v.typeId).name)}</b><small>${esc(v.ticketType || 'e-TOP')} &middot; ${esc(v.municipality)} &middot; <span class="mono">${esc(fmtDate(v.at))}</span></small></div>${badge(v.status)}<button type="button" class="btn btn-g sm" data-open="${Number(v.id)}">Open</button></div>`).join('') || empty('No records yet', 'Citations recorded by your agency will appear here.')}</div>
         <div class="card"><div class="card-h"><h3>Repeat violations</h3></div>${repeatIds.slice(0, 5).map(([id, count]) => { const car = vehicle(id); return `<div class="list-i">${EH.plate(car, true)}<div class="t"><b>${esc(car.make)} ${esc(car.model)}</b><small>${esc(car.type || '')}${car.reg === 'Expired' ? ' · Registration expired' : ''}</small></div>${badge(count + ' records', 'bad')}${can('search_vehicle') ? `<button type="button" class="btn btn-g sm" data-repeat-lookup="${esc(label(car))}">${I('search', 'sm')} Inspect</button>` : ''}</div>`; }).join('') || empty('No repeat violations found', 'This summary uses the records your agency can access.')}</div></div>`;
+      EH.bindOnboardingBanner(root, me().agency === 'PNP' ? 'pnp' : 'lto');
       root.onclick = event => {
         const button = event.target.closest('[data-open]');
         if (button) { details(all.find(v => Number(v.id) === Number(button.dataset.open)), ctx.rerender); return; }
@@ -357,7 +478,7 @@
       query.oninput = () => { selected = null; ++requestId; results.innerHTML = ''; lookupError.innerHTML = ''; updatePreview(); };
       query.onkeydown = event => { if (event.key === 'Enter' && !selected) { event.preventDefault(); $('#lookup-vehicle', form).click(); } };
       const townBtn = $('#use-my-town', root);
-      if (townBtn) townBtn.onclick = () => { $('#municipality', form).value = myTown; updatePreview(); };
+      if (townBtn) townBtn.onclick = () => { $('#municipality', form).value = myTown; updatePreview(); EH.toast(`Municipality set to ${myTown}.`, 'info'); };
       form.addEventListener('input', updatePreview);
       form.addEventListener('change', updatePreview);
       $('#lookup-vehicle', form).onclick = async () => {
@@ -375,6 +496,7 @@
           found = Array.isArray(matches) ? matches : [];
           if (found.length) {
             EH.btnState(button, 'ok', `${found.length} found`);
+            EH.toast(`Found ${found.length} matching vehicle${found.length === 1 ? '' : 's'}.`, 'ok');
             results.innerHTML = `<div class="col">${found.map(car => `<button class="btn btn-g row between wrap" type="button" data-select-vehicle="${Number(car.id)}">${EH.plate(car, true)}<span>${esc(car.make)} ${esc(car.model)}</span><span>Select ${I('arrow-right', 'sm')}</span></button>`).join('')}</div>`;
           } else {
             EH.toast('No matching vehicle found.', 'warn');
@@ -383,11 +505,11 @@
         } catch (requestError) { if (currentRequest === requestId) { results.innerHTML = ''; errorText(lookupError, requestError, button); } }
         finally { if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); } }
       };
-      results.onclick = event => { const button = event.target.closest('[data-select-vehicle]'); if (button) { const car = found.find(v => Number(v.id) === Number(button.dataset.selectVehicle)); if (car) select(car); } };
+      results.onclick = event => { const button = event.target.closest('[data-select-vehicle]'); if (button) { const car = found.find(v => Number(v.id) === Number(button.dataset.selectVehicle)); if (car) { select(car); EH.toast(`Selected ${label(car)}.`, 'info'); } } };
       $('#violation-type', form).onchange = event => { const type = category(event.target.value); $('#category-hint', form).textContent = type.penalty ? 'Penalty schedule: ' + type.penalty + (type.accessoryPenalty ? ' · ' + type.accessoryPenalty : '') : 'Refer to the issuing agency for penalty assessment.'; updatePreview(); };
-      form.onreset = () => { ++requestId; selected = null; found = []; results.innerHTML = ''; lookupError.innerHTML = ''; $('#record-error', form).innerHTML = ''; $('#category-hint', form).textContent = activeTypes.length ? 'Select a category configured by your agency.' : 'An administrator must add an active violation category before recording a citation.'; setTimeout(updatePreview, 0); };
+      form.onreset = () => { ++requestId; selected = null; found = []; results.innerHTML = ''; lookupError.innerHTML = ''; $('#record-error', form).innerHTML = ''; $('#category-hint', form).textContent = activeTypes.length ? 'Select a category configured by your agency.' : 'An administrator must add an active violation category before recording a citation.'; setTimeout(updatePreview, 0); EH.toast('Violation form cleared.', 'info'); };
       form.onsubmit = async event => {
-        event.preventDefault(); if (submitting || !form.reportValidity()) return;
+        event.preventDefault(); if (submitting || !EH.checkForm(form)) return;
         const error = $('#record-error', form); error.innerHTML = '';
         if (!selected) {
           const msg = 'Find and select a vehicle before submitting.';
@@ -430,15 +552,17 @@
       const form = $('#search-form', root), out = $('#search-result', root), error = $('#search-error', root);
       let matches = [], requestId = 0;
       const run = async () => {
-        if (!form.reportValidity()) return;
+        if (!EH.checkForm(form)) return;
         const q = $('#search-query', form).value.trim(); if (!q) return;
         const current = ++requestId, button = $('button[type="submit"]', form); button.disabled = true; button.setAttribute('aria-busy', 'true'); error.innerHTML = ''; out.innerHTML = '<div class="card card-b"><p class="muted">Searching vehicle records...</p></div>';
         try {
           const response = await EH.api('vehicle_search', { query: { q, by: $('#search-type', form).value } });
           if (!root.isConnected || current !== requestId) return;
           matches = Array.isArray(response) ? response : [];
-          if (matches.length) EH.btnState(button, 'ok', `${matches.length} found`);
-          else EH.toast('No matching vehicles found.', 'warn');
+          if (matches.length) {
+            EH.btnState(button, 'ok', `${matches.length} found`);
+            EH.toast(`Found ${matches.length} matching vehicle${matches.length === 1 ? '' : 's'}.`, 'ok');
+          } else EH.toast('No matching vehicles found.', 'warn');
           out.innerHTML = matches.length ? matches.map(car => {
             const count = (car.violations || []).length;
             const dem = car.demeritSummary;
@@ -523,6 +647,7 @@
           $('#report-municipality', form).value = '';
           to.setCustomValidity('');
           $$('[data-range]', root).forEach(b => b.classList.remove('on'));
+          EH.toast('Report filters reset.', 'info');
           load(false);
         }
       });
@@ -570,8 +695,8 @@
         load(true);
       });
       form.onsubmit = event => { event.preventDefault(); reportSheet.close(); load(true); };
-      form.onreset = () => { to.setCustomValidity(''); $$('[data-range]', root).forEach(b => b.classList.remove('on')); setTimeout(() => { reportSheet.syncCount(); load(false); }, 0); };
-      print.onclick = () => window.print();
+      form.onreset = () => { to.setCustomValidity(''); $$('[data-range]', root).forEach(b => b.classList.remove('on')); EH.toast('Report filters reset.', 'info'); setTimeout(() => { reportSheet.syncCount(); load(false); }, 0); };
+      print.onclick = () => { EH.toast('Opening print dialog...', 'info'); window.print(); };
       csv.onclick = () => {
         if (!report.violations.length) { EH.toast('No report records to export.', 'warn'); return; }
         EH.csv('ehuli-' + me().agency.toLowerCase() + '-report.csv', [['Citation', 'Ticket Type', 'Plate / Sticker', 'Driver', 'Violation', 'Offense #', 'Assessed Fine', 'Demerit Pts', 'Municipality', 'Location', 'Date', 'Due Date', 'Agency', 'Status', 'OR Number']].concat(newest(report.violations).map(v => [v.citation, v.ticketType || '', label(vehicle(v.vehicleId, report.vehicles)), v.driverName || '', category(v.typeId, report.types).name, v.offenseCount || 1, v.assessedFine ?? '', v.demeritPoints ?? 0, v.municipality, v.location, v.at, v.settlementDueDate || '', v.agency, v.status, v.orNumber || ''])));
@@ -693,8 +818,9 @@
         { key: 'cases', label: 'Case Management', icon: 'list', hot: true, pill: () => records().filter(v => v.status === 'Pending' || v.status === 'Contested').length },
         { key: 'mine', label: 'My Records', icon: 'file' }
       ] },
-      { section: 'Insights', items: [{ key: 'reports', label: 'Reports', icon: 'chart' }] }
+      { section: 'Insights', items: [{ key: 'reports', label: 'Reports', icon: 'chart' }] },
+      { section: 'Help', items: [{ key: 'onboarding', label: 'Getting Started', icon: 'book' }] }
     ],
-    views: { dashboard, record, search, cases, mine, reports }
+    views: { dashboard, record, search, cases, mine, reports, onboarding }
   }));
 })();

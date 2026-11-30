@@ -27,7 +27,7 @@
     return true;
   };
 
-  function formModal({ title, html, action, collect, done, label = 'Save', onMount, size = 'lg' }) {
+  function formModal({ title, html, action, collect, done, label = 'Save', onMount, size = 'lg', toast = 'Changes saved' }) {
     let sending = false;
     return EH.modal({ title, size,
       html: `<form id="admin-modal-form" class="form-grid">${html}<div class="field-error full" id="admin-modal-error" role="alert" hidden></div></form>`,
@@ -35,12 +35,15 @@
       onMount(ov, close) {
         const form = $('#admin-modal-form', ov), error = $('#admin-modal-error', ov);
         form.onsubmit = async e => {
-          e.preventDefault(); if (sending || !form.reportValidity()) return;
+          e.preventDefault(); if (sending || !EH.checkForm(form)) return;
           const save = $('.modal-f button:last-child', ov); EH.setFeedback(error, ''); sending = true; save.disabled = true; save.setAttribute('aria-busy', 'true'); save.textContent = 'Saving...';
           try {
             const values = Object.fromEntries(new FormData(form));
             await EH.api(action, { method: 'POST', body: collect ? collect(values, form) : values });
-            await EH.reload(); close(); EH.toast(title === 'Add user account' ? 'Account created' : 'Changes saved', 'ok'); if (done) done();
+            await EH.reload(); close();
+            const toastMsg = typeof toast === 'function' ? toast(values) : toast;
+            EH.toast(toastMsg || 'Changes saved', 'ok');
+            if (done) done();
           } catch (err) {
             const msg = err.message || 'The change could not be saved.';
             EH.setFeedback(error, 'err', msg);
@@ -88,7 +91,7 @@
     const isNew = !user, u = user || { role: 'personnel', group: 'lto', status: 'Active' };
     const minLen = Number(D().settings?.minPassword) || 10;
     const groups = role => Object.entries(groupLabels).filter(([key]) => role === 'personnel' ? ['lto', 'lto_sup', 'pnp'].includes(key) : key === role);
-    formModal({ title: isNew ? 'Add user account' : 'Edit user account', action: 'user_save', done, label: isNew ? 'Create account' : 'Save changes',
+    formModal({ title: isNew ? 'Add user account' : 'Edit user account', action: 'user_save', done, label: isNew ? 'Create account' : 'Save changes', toast: isNew ? 'Account created' : 'Account updated',
       html: field('name', 'Full name *', u.name, 'required maxlength="150" autocomplete="name"') + field('username', 'Username *', u.username, 'required maxlength="80" autocomplete="off"') +
         field('email', 'Email address *', u.email, 'type="email" required maxlength="190"') + field('phone', 'Contact number', u.phone, 'type="tel" maxlength="30"') +
         select('role', 'Account type *', Object.entries(roleLabels), u.role) + select('group', 'Role / permission group *', groups(u.role), u.group) +
@@ -137,7 +140,7 @@
     const isEdit = !!vehicle;
     const v = vehicle || prefill || { reg: 'Active', ownerId: null };
     const owners = rows('users').filter(u => u.role === 'owner' && u.verification === 'Verified' && u.status === 'Active');
-    formModal({ title: isEdit ? 'Edit vehicle' : 'Add vehicle', action: 'vehicle_save', done, label: isEdit ? 'Save vehicle' : 'Add vehicle',
+    formModal({ title: isEdit ? 'Edit vehicle' : 'Add vehicle', action: 'vehicle_save', done, label: isEdit ? 'Save vehicle' : 'Add vehicle', toast: isEdit ? 'Vehicle updated' : 'Vehicle added',
       html: field('plate', 'Plate number', v.plate, 'maxlength="30" style="text-transform:uppercase"', false, 'mono') + field('mv', 'MV file number', v.mv, 'maxlength="60"', false, 'mono') +
         field('conduction', 'Conduction sticker', v.conduction, 'maxlength="40" style="text-transform:uppercase"', false, 'mono') + field('type', 'Vehicle type *', v.type, 'required maxlength="50" placeholder="Motorcycle, sedan, SUV..."') +
         field('make', 'Make *', v.make, 'required maxlength="80"') + field('model', 'Model *', v.model, 'required maxlength="100"') + field('color', 'Color', v.color, 'maxlength="40"') +
@@ -164,7 +167,7 @@
     const owners = rows('users').filter(u => u.role === 'owner' && u.verification === 'Verified' && u.status === 'Active');
     if (!owners.length) { EH.toast('Verify and activate an owner account before linking a vehicle.', 'warn'); return; }
     const hasAlarms = Number(vehicle.openAlarms || 0) > 0;
-    formModal({ title: vehicle.ownerId ? 'Transfer / Change Vehicle Owner' : 'Link Vehicle to Owner', action: 'vehicle_link', done, label: 'Link vehicle', size: 'lg',
+    formModal({ title: vehicle.ownerId ? 'Transfer / Change Vehicle Owner' : 'Link Vehicle to Owner', action: 'vehicle_link', done, label: 'Link vehicle', size: 'lg', toast: vehicle.ownerId ? 'Vehicle ownership updated' : 'Vehicle linked to owner',
       html: `<p class="full">Vehicle: <b class="mono">${esc(vehicleLabel(vehicle))}</b>${vehicle.ownerId ? ' · Current owner: <b>' + esc(userName(vehicle.ownerId)) + '</b>' : ''}</p>` +
         (hasAlarms ? `<div class="alert al-warn full">${I('alert')}<span><b>${vehicle.openAlarms} Unsettled Citation Alarm${vehicle.openAlarms === 1 ? '' : 's'}:</b> Transferring this vehicle to a different owner requires settling open citations first or recording an explicit administrative override.</span></div>` : '') +
         select('ownerId', 'Verified vehicle owner *', [['', 'Select owner'], ...owners.map(o => [o.id, `${o.name} (${o.username})`])], vehicle.ownerId || '', true) +
@@ -202,7 +205,7 @@
   }
   function reviewRequestModal(req, done) {
     const isSale = req.requestType === 'Sale / Transfer Report';
-    formModal({ title: `Review ${req.requestType} · ${req.plate || req.mv}`, action: 'vehicle_request_review', done, label: 'Save decision', size: 'lg',
+    formModal({ title: `Review ${req.requestType} · ${req.plate || req.mv}`, action: 'vehicle_request_review', done, label: 'Save decision', size: 'lg', toast: values => values.decision === 'Approved' ? 'Ownership request approved' : 'Ownership request rejected',
       html: `<div class="card-sub card-b full"><dl class="kv"><dt>Submitted by</dt><dd><b>${esc(req.ownerName)}</b> · <span class="mono">${esc(EH.fmtDT(req.created))}</span></dd><dt>Vehicle</dt><dd><b class="mono">${esc(req.plate || req.mv)}</b> (${esc(req.vehicleType)} ${esc(req.makeModel)})</dd>${req.deedOfSaleRef ? `<dt>Closed Deed of Sale</dt><dd class="mono">${esc(req.deedOfSaleRef)}${req.deedOfSaleDate ? ' (' + esc(EH.fmtDate(req.deedOfSaleDate)) + ')' : ''}</dd>` : ''}${req.hpgMvccNo ? `<dt>PNP-HPG MVCC</dt><dd class="mono">${esc(req.hpgMvccNo)}</dd>` : ''}${req.buyerName ? `<dt>Reported Buyer</dt><dd>${esc(req.buyerName)}${req.buyerContact ? ' · ' + esc(req.buyerContact) : ''}</dd>` : ''}</dl></div>` +
         select('decision', 'Review decision *', [['Approved', 'Approve Request'], ['Rejected', 'Reject Request']], 'Approved', true) +
         (isSale ? `<div class="field full"><label><input type="checkbox" id="am-unlink-sale" name="unlinkOnSale" value="1" checked> <span>Unlink seller portal access and record transfer history upon approval (retains enforcement history)</span></label></div>` : '') +
@@ -214,7 +217,7 @@
   }
   function categoryForm(category, done) {
     const t = category || { status: 'Active', severity: 'Light', demeritPoints: 1, docs: [] };
-    formModal({ title: category ? 'Edit violation category' : 'Add violation category', action: 'type_save', done, label: category ? 'Save category' : 'Add category',
+    formModal({ title: category ? 'Edit violation category' : 'Add violation category', action: 'type_save', done, label: category ? 'Save category' : 'Add category', toast: category ? 'Violation category updated' : 'Violation category added',
       html: field('code', 'Reference code *', t.code, 'required maxlength="20" style="text-transform:uppercase"', false, 'mono') +
         select('status', 'Status', ['Active', 'Inactive'], t.status) +
         field('name', 'Violation name *', t.name, 'required maxlength="180"', true) +
@@ -247,7 +250,7 @@
     });
   }
   function holidayForm(done) {
-    formModal({ title: 'Add Non-Working Holiday', action: 'holiday_save', done, label: 'Save holiday', size: 'sm',
+    formModal({ title: 'Add Non-Working Holiday', action: 'holiday_save', done, label: 'Save holiday', size: 'sm', toast: 'Holiday added to calendar',
       html: field('date', 'Holiday date *', '', 'type="date" required', true, 'mono') +
         field('name', 'Holiday name *', '', 'required maxlength="120" placeholder="e.g. Antique Foundation Day"', true) +
         select('scope', 'Scope *', ['National', 'Provincial'], 'Provincial', true) +
@@ -573,7 +576,7 @@
         }
       };
       $('#account-settings', root).onsubmit = async e => {
-        e.preventDefault(); const form = e.currentTarget, button = $('button[type="submit"]', form), error = $('#settings-error', root), statusHost = $('#settings-status', root); if (!form.reportValidity()) return;
+        e.preventDefault(); const form = e.currentTarget, button = $('button[type="submit"]', form), error = $('#settings-error', root), statusHost = $('#settings-status', root); if (!EH.checkForm(form)) return;
         const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, Number(value)])); button.disabled = true; button.setAttribute('aria-busy', 'true'); EH.setFeedback(error, ''); EH.setFeedback(statusHost, '');
         try {
           await EH.api('settings_save', { method: 'POST', body: values });

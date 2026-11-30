@@ -179,7 +179,11 @@
     try { localStorage.setItem('ehuli.theme', memoryTheme); } catch (_) {}
     EH.syncThemeUI();
   };
-  EH.toggleTheme = () => EH.setTheme(EH.getTheme() === 'light' ? 'dark' : 'light');
+  EH.toggleTheme = () => {
+    const next = EH.getTheme() === 'light' ? 'dark' : 'light';
+    EH.setTheme(next);
+    if (EH.toast) EH.toast(`Switched to ${next === 'light' ? 'Light' : 'Dark'} mode`, 'info');
+  };
   EH.syncThemeUI();
 
   EH.agencyImg = a => a === 'LTO' ? `${EH.root}assets/images/Land_Transportation_Office.svg.webp` : a === 'PNP' ? `${EH.root}assets/images/pnp.webp` : '';
@@ -332,8 +336,26 @@
       }, 1800);
     }
   };
-  EH.toast = (msg, type = 'ok') => {
+  const FLASH_TOAST_KEY = 'ehuli.flash_toast';
+  let lastToast = { key: '', at: 0, el: null, reset: null };
+  EH.toast = (msg, type = 'ok', opts = {}) => {
+    const text = String(msg || '').trim();
+    if (!text) return;
     const tone = ['ok', 'err', 'warn', 'info'].includes(type) ? type : 'ok';
+    const meta = {
+      ok: { icon: 'check-circle', label: 'Success', ms: 3500, role: 'status' },
+      err: { icon: 'x-circle', label: 'Failed', ms: 5000, role: 'alert' },
+      warn: { icon: 'alert', label: 'Notice', ms: 4200, role: 'status' },
+      info: { icon: 'info', label: 'Info', ms: 3200, role: 'status' }
+    }[tone];
+    const duration = Number(opts.ms) > 0 ? Number(opts.ms) : meta.ms;
+    const key = `${tone}|${text}`;
+    const now = Date.now();
+    if (lastToast.key === key && now - lastToast.at < 700 && lastToast.el && lastToast.el.isConnected && !lastToast.el._gone) {
+      lastToast.at = now;
+      if (lastToast.reset) lastToast.reset();
+      return;
+    }
     let box = EH.$('.toasts');
     if (!box) {
       box = document.createElement('div');
@@ -341,24 +363,68 @@
       box.setAttribute('aria-live', 'polite');
       document.body.appendChild(box);
     }
-    const meta = {
-      ok: { icon: 'check-circle', label: 'Success', ms: 3500, role: 'status' },
-      err: { icon: 'x-circle', label: 'Failed', ms: 4800, role: 'alert' },
-      warn: { icon: 'alert', label: 'Notice', ms: 4200, role: 'status' },
-      info: { icon: 'info', label: 'Info', ms: 3400, role: 'status' }
-    }[tone];
-    const t = EH.el(`<div class="toast ${tone}" role="${meta.role}" aria-live="${tone === 'err' ? 'assertive' : 'polite'}">${I(meta.icon)}<div class="toast-body"><span class="toast-tag">${meta.label}</span><span class="toast-msg">${esc(msg)}</span></div><button type="button" class="toast-close" aria-label="Dismiss notification">${I('x', 'sm')}</button></div>`);
+    const existing = EH.$$('.toast', box).filter(el => !el._gone);
+    while (existing.length >= 3) {
+      const oldest = existing.shift();
+      if (oldest && typeof oldest._dismiss === 'function') oldest._dismiss();
+      else if (oldest) oldest.remove();
+    }
+    const label = opts.title || meta.label;
+    const t = EH.el(`<div class="toast ${tone}" role="${meta.role}" aria-live="${tone === 'err' ? 'assertive' : 'polite'}">${I(meta.icon)}<div class="toast-body"><span class="toast-tag">${esc(label)}</span><span class="toast-msg">${esc(text)}</span></div><button type="button" class="toast-close" aria-label="Dismiss notification">${I('x', 'sm')}</button></div>`);
+    let timer = null;
     const dismiss = () => {
       if (t._gone) return;
       t._gone = true;
-      t.style.transition = '.25s';
-      t.style.opacity = 0;
-      t.style.transform = 'translateY(8px)';
-      setTimeout(() => t.remove(), 260);
+      clearTimeout(timer);
+      t.classList.add('is-leaving');
+      setTimeout(() => t.remove(), 200);
     };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(dismiss, duration);
+    };
+    t._dismiss = dismiss;
+    t.addEventListener('mouseenter', () => clearTimeout(timer));
+    t.addEventListener('mouseleave', () => { if (!t._gone) schedule(); });
+    t.addEventListener('focusin', () => clearTimeout(timer));
+    t.addEventListener('focusout', () => { if (!t._gone) schedule(); });
     EH.$('.toast-close', t).onclick = dismiss;
     box.appendChild(t);
-    setTimeout(dismiss, meta.ms);
+    schedule();
+    lastToast = { key, at: now, el: t, reset: schedule };
+  };
+  EH.queueToast = (msg, type = 'ok') => {
+    const text = String(msg || '').trim();
+    if (!text) return;
+    try { sessionStorage.setItem(FLASH_TOAST_KEY, JSON.stringify({ msg: text, type, at: Date.now() })); } catch (_) {}
+  };
+  EH.flushQueuedToast = () => {
+    try {
+      const raw = sessionStorage.getItem(FLASH_TOAST_KEY);
+      if (!raw) return false;
+      sessionStorage.removeItem(FLASH_TOAST_KEY);
+      const item = JSON.parse(raw);
+      if (item && item.msg && Date.now() - Number(item.at || 0) < 15000) {
+        EH.toast(item.msg, item.type || 'ok');
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  };
+  EH.checkForm = (form, fallback = 'Please complete all required fields.') => {
+    if (!form || form.checkValidity()) return true;
+    const first = form.querySelector(':invalid');
+    let msg = fallback;
+    if (first) {
+      const lbl = first.id ? form.querySelector(`label[for="${CSS.escape(first.id)}"]`) : first.closest('label');
+      const name = lbl ? lbl.textContent.replace(/\s*\*\s*$/, '').trim() : '';
+      const detail = first.validationMessage || '';
+      if (name && detail) msg = `${name}: ${detail}`;
+      else if (detail) msg = detail;
+    }
+    form.reportValidity();
+    EH.toast(msg, 'warn');
+    return false;
   };
 
   /* ---------- mobile bottom-sheet filter helper ---------- */
@@ -586,10 +652,12 @@
         resetBtn: EH.$('[data-filter-reset]', host),
         countEl: EH.$('[data-filter-count]', host),
         getCount: () => Object.values(st.f).filter(Boolean).length,
+        onApply: () => { EH.toast('Filters applied', 'info'); },
         onReset: () => {
           st.f = {}; st.page = 1;
           EH.$$('select[data-f]', host).forEach(s => { s.value = ''; });
           draw();
+          EH.toast('Filters reset', 'info');
         }
       });
     }
@@ -599,7 +667,7 @@
       q.onkeydown = e => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = ''; st.q = ''; st.page = 1; draw(); } };
     }
     EH.$$('select[data-f]', host).forEach(s => s.onchange = e => { st.f[s.dataset.f] = e.target.value; st.page = 1; draw(); });
-    if (clearBtn) clearBtn.onclick = clearFilters;
+    if (clearBtn) clearBtn.onclick = () => { clearFilters(); EH.toast('Filters cleared', 'info'); };
     pager.onclick = e => { const b = e.target.closest('button[data-p]'); if (b && !b.disabled) { st.page = +b.dataset.p; draw(); } };
     EH.$('thead', host).onclick = e => { const th = e.target.closest('th.sortable'); if (!th) return; const i = +th.dataset.s; st.dir = st.sort === i ? -st.dir : 1; st.sort = i; EH.$$('th.sortable', host).forEach(h => h.setAttribute('aria-sort', h === th ? (st.dir === 1 ? 'ascending' : 'descending') : 'none')); draw(); };
     EH.$('thead', host).onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('th.sortable')) { e.preventDefault(); e.target.click(); } };
@@ -618,7 +686,7 @@
       const savedContactNotice = contactNotice;
       contactNotice = '';
       const ownerControls = (role || u.role) === 'owner'
-        ? `<div class="divider"></div><div class="profile-owner-actions"><button type="button" class="sb-theme-btn" id="profile-theme-btn" data-theme-toggle="sb"></button><button type="button" class="btn btn-d block profile-signout-btn" id="profile-logout">${I('log-out', 'sm')} Sign out</button></div>`
+        ? `<div class="divider"></div><div class="profile-owner-actions"><a class="btn btn-g block" href="#/onboarding">${I('book', 'sm')} Getting Started checklist</a><button type="button" class="sb-theme-btn" id="profile-theme-btn" data-theme-toggle="sb"></button><button type="button" class="btn btn-d block profile-signout-btn" id="profile-logout">${I('log-out', 'sm')} Sign out</button></div>`
         : '';
       root.innerHTML = EH.pageHead('Profile & Security', 'Manage your contact details and account password') + `
         <div class="grid g-main"><div class="col" style="gap:16px">
@@ -653,6 +721,7 @@
       });
       EH.$('#contact-form', root).onsubmit = async e => {
         e.preventDefault();
+        if (!EH.checkForm(e.target)) return;
         const button = EH.$('button[type=submit]', e.target), error = EH.$('#contact-error', root), statusHost = EH.$('#contact-status', root);
         error.innerHTML = ''; EH.setFeedback(statusHost, '');
         button.disabled = true; button.setAttribute('aria-busy', 'true');
@@ -673,6 +742,7 @@
       };
       EH.$('#password-form', root).onsubmit = async e => {
         e.preventDefault();
+        if (!EH.checkForm(e.target)) return;
         const button = EH.$('button[type=submit]', e.target), error = EH.$('#password-error', root), statusHost = EH.$('#password-status', root);
         error.innerHTML = ''; EH.setFeedback(statusHost, '');
         const newPassword = EH.$('#new-password', root).value, confirmPassword = EH.$('#confirm-password', root).value;
@@ -799,7 +869,7 @@
               ${currentItems.length ? '<button type="button" class="btn btn-s sm" id="notif-reset-filter">Show all notifications</button>' : ''}
             </div>`;
             const resetBtn = EH.$('#notif-reset-filter', listEl);
-            if (resetBtn) resetBtn.onclick = () => { activeFilter = 'all'; draw(); };
+            if (resetBtn) resetBtn.onclick = () => { activeFilter = 'all'; draw(); EH.toast('Showing all notifications', 'info'); };
             return;
           }
 
@@ -844,7 +914,7 @@
           currentItems.forEach(i => readIds.add(i.id));
           syncBell();
           draw();
-          EH.toast('All notifications marked as read');
+          EH.toast('All notifications marked as read', 'ok');
         };
 
         EH.$('#notif-back', root).onclick = () => ctx.go(getBackRoute());
@@ -890,6 +960,167 @@
     };
   };
 
+  /* ---------- workspace onboarding checklist ---------- */
+  const obKey = trackKey => `ehuli.onboarding.v1.${EH.user ? EH.user.id : 'guest'}.${trackKey}`;
+  EH.getOnboardingState = trackKey => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(obKey(trackKey)) || '{}');
+      return {
+        checked: Array.isArray(parsed.checked) ? parsed.checked : [],
+        dismissed: !!parsed.dismissed
+      };
+    } catch (_) {
+      return { checked: [], dismissed: false };
+    }
+  };
+  EH.saveOnboardingState = (trackKey, next) => {
+    try { localStorage.setItem(obKey(trackKey), JSON.stringify(next)); } catch (_) {}
+  };
+  EH.onboardingProgress = (trackKey, steps) => {
+    const state = EH.getOnboardingState(trackKey);
+    const checkedSet = new Set(state.checked);
+    const items = (steps || []).map(step => {
+      const auto = typeof step.autoDone === 'function' ? !!step.autoDone() : false;
+      const done = auto || checkedSet.has(step.id);
+      return { ...step, auto, done };
+    });
+    const done = items.filter(i => i.done).length;
+    const total = items.length;
+    return {
+      items,
+      done,
+      total,
+      pct: total ? Math.round((done / total) * 100) : 100,
+      allDone: total > 0 && done === total,
+      dismissed: state.dismissed
+    };
+  };
+  EH.onboardingBanner = cfg => {
+    if (!cfg || !cfg.steps || !cfg.steps.length) return '';
+    const prog = EH.onboardingProgress(cfg.trackKey, cfg.steps);
+    if (prog.dismissed || prog.allDone) return '';
+    const nextStep = prog.items.find(i => !i.done);
+    return `<div class="card card-b sect ob-banner" data-ob-banner="${esc(cfg.trackKey)}">
+      <div class="ob-banner-top">
+        <div class="ob-banner-copy">
+          <div class="row wrap" style="gap:8px;margin-bottom:4px">
+            ${EH.badge('Getting started', 'info')}
+            <span class="mono muted" style="font-size:12px">${prog.done} of ${prog.total} complete</span>
+          </div>
+          <h3>${esc(cfg.bannerTitle || cfg.title || 'Complete your workspace setup')}</h3>
+          <p class="muted">${nextStep ? `Next step: <b>${esc(nextStep.title)}</b> — ${esc(nextStep.summary)}` : esc(cfg.subtitle || '')}</p>
+        </div>
+        <div class="row wrap ob-banner-act">
+          ${nextStep && nextStep.href ? `<a class="btn btn-s sm" href="${esc(nextStep.href)}">${esc(nextStep.cta || 'Open')} ${I('arrow-right', 'sm')}</a>` : ''}
+          <a class="btn btn-g sm" href="#/onboarding">Full checklist</a>
+          <button type="button" class="btn btn-g sm" data-ob-dismiss="${esc(cfg.trackKey)}">Dismiss</button>
+        </div>
+      </div>
+      <div class="reg-prog-bar" style="margin-top:12px"><i style="width:${prog.pct}%"></i></div>
+    </div>`;
+  };
+  EH.bindOnboardingBanner = (root, trackKey) => {
+    if (!root) return;
+    const btn = EH.$(`[data-ob-dismiss="${trackKey}"]`, root);
+    if (!btn) return;
+    btn.onclick = () => {
+      const state = EH.getOnboardingState(trackKey);
+      EH.saveOnboardingState(trackKey, { ...state, dismissed: true });
+      const card = EH.$(`[data-ob-banner="${trackKey}"]`, root);
+      if (card) card.remove();
+      EH.toast('Onboarding checklist hidden. Reopen anytime from Getting Started.', 'info');
+    };
+  };
+  EH.createOnboardingView = getConfig => ({
+    title: 'Getting Started',
+    render(root, ctx) {
+      const cfg = typeof getConfig === 'function' ? getConfig() : getConfig;
+      const prog = EH.onboardingProgress(cfg.trackKey, cfg.steps);
+      root.innerHTML = EH.pageHead(
+        cfg.title || 'Getting Started',
+        cfg.subtitle || 'Follow these steps to set up your workspace',
+        `<a class="btn btn-g" href="${esc(cfg.publicHref || 'onboarding.php')}">${I('book', 'sm')} Public guide</a><button type="button" class="btn btn-g" id="ob-ws-reset">Reset progress</button>`
+      ) + `
+        <div class="card card-b ob-ws-summary">
+          <div class="row between wrap" style="gap:12px;margin-bottom:12px">
+            <div class="row wrap" style="gap:8px">
+              ${cfg.badgesHtml || ''}
+              ${EH.badge(prog.allDone ? 'Setup complete' : `${prog.done} of ${prog.total} complete`, prog.allDone ? 'ok' : 'info')}
+            </div>
+            ${prog.dismissed && !prog.allDone ? '<button type="button" class="btn btn-s sm" id="ob-ws-restore">Show banner on dashboard</button>' : ''}
+          </div>
+          <div class="reg-prog-bar"><i style="width:${prog.pct}%"></i></div>
+          <p class="hint" style="margin-top:10px">${prog.allDone ? 'All onboarding steps for your account are complete. You can revisit this checklist or reset it anytime.' : 'Steps tied to your live account state check off automatically. Mark the remaining walkthrough steps as you complete them.'}</p>
+        </div>
+
+        <div class="card sect">
+          <div class="card-h">
+            <div>
+              <h3>Your setup checklist</h3>
+              <p>${esc(cfg.checklistHint || 'Role-specific tasks and shortcuts')}</p>
+            </div>
+            <span class="mono muted" style="font-size:12px">${prog.pct}%</span>
+          </div>
+          <div class="ob-ws-list">
+            ${prog.items.map((step, idx) => `
+              <div class="ob-ws-row ${step.done ? 'is-done' : ''}">
+                <label class="ob-ws-check" title="${step.auto ? 'Completed automatically from your account state' : 'Mark step complete'}">
+                  <input type="checkbox" data-ws-step="${esc(step.id)}" ${step.done ? 'checked' : ''} ${step.auto ? 'disabled' : ''} aria-label="${esc(step.title)}">
+                </label>
+                <div class="ob-ws-body">
+                  <div class="row wrap" style="gap:8px">
+                    <span class="mono muted" style="font-size:12px">${String(idx + 1).padStart(2, '0')}</span>
+                    <b>${esc(step.title)}</b>
+                    ${step.auto ? EH.badge('Auto-verified', 'ok') : step.done ? EH.badge('Done', 'ok') : ''}
+                  </div>
+                  <p>${esc(step.summary)}</p>
+                </div>
+                ${step.href ? `<div class="ob-ws-act"><a class="btn ${step.done ? 'btn-g' : 'btn-s'} sm" href="${esc(step.href)}">${esc(step.cta || 'Open')} ${I('arrow-right', 'sm')}</a></div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${(cfg.tips && cfg.tips.length) ? `<div class="card sect">
+          <div class="card-h"><div><h3>Key rules &amp; reminders</h3><p>${esc(cfg.tipsHint || 'Regulatory scope for your account')}</p></div></div>
+          <div class="card-b"><ul class="checklist">${cfg.tips.map(t => `<li>${I('check-circle', 'sm')}<span>${esc(t)}</span></li>`).join('')}</ul></div>
+        </div>` : ''}
+      `;
+
+      EH.$$('[data-ws-step]', root).forEach(box => {
+        box.onchange = () => {
+          const state = EH.getOnboardingState(cfg.trackKey);
+          const set = new Set(state.checked);
+          if (box.checked) set.add(box.dataset.wsStep);
+          else set.delete(box.dataset.wsStep);
+          EH.saveOnboardingState(cfg.trackKey, { ...state, checked: [...set] });
+          const nextProg = EH.onboardingProgress(cfg.trackKey, cfg.steps);
+          ctx.rerender();
+          if (box.checked && nextProg.allDone) {
+            EH.toast('Onboarding complete! All setup steps finished.', 'ok');
+          } else {
+            EH.toast(box.checked ? 'Step marked complete.' : 'Step marked incomplete.', box.checked ? 'ok' : 'info');
+          }
+        };
+      });
+
+      const resetBtn = EH.$('#ob-ws-reset', root);
+      if (resetBtn) resetBtn.onclick = () => {
+        EH.saveOnboardingState(cfg.trackKey, { checked: [], dismissed: false });
+        ctx.rerender();
+        EH.toast('Onboarding progress reset.', 'info');
+      };
+
+      const restoreBtn = EH.$('#ob-ws-restore', root);
+      if (restoreBtn) restoreBtn.onclick = () => {
+        const state = EH.getOnboardingState(cfg.trackKey);
+        EH.saveOnboardingState(cfg.trackKey, { ...state, dismissed: false });
+        ctx.rerender();
+        EH.toast('Onboarding banner restored on dashboard.', 'info');
+      };
+    }
+  });
+
   /* ---------- app shell ---------- */
   EH.mount = cfg => {
     if (!EH.user || EH.user.role !== cfg.role) { location.replace(new URL('php/ehuli.php', EH.baseURL)); return; }
@@ -919,14 +1150,14 @@
       return `<a class="sb-link" href="#/${i.key}" data-k="${i.key}">${I(i.icon)}<span>${i.label}</span>${i.pill ? `<em class="pill ${i.hot ? 'hot' : ''}" style="font-style:normal" ${val ? '' : 'hidden'}>${val || ''}</em>` : ''}</a>`;
     }).join('')).join('');
     const allItems = cfg.nav.flatMap(s => s.items);
-    const shortLbl = { dashboard:'Home', overview:'Home', users:'Users', roles:'Roles', owners:'Owners', audit:'Audit', settings:'Settings', record:'Record', search:'Search', cases:'Cases', mine:'My Log', reports:'Reports', vehicles:'Vehicles', violations:'Violations', guide:'Settle', profile:'Profile' };
+    const shortLbl = { dashboard:'Home', overview:'Home', users:'Users', roles:'Roles', owners:'Owners', audit:'Audit', settings:'Settings', record:'Record', search:'Search', cases:'Cases', mine:'My Log', reports:'Reports', vehicles:'Vehicles', violations:'Violations', guide:'Settle', onboarding:'Start', profile:'Profile' };
     const mobileKeys = cfg.role === 'personnel'
       ? ['dashboard', 'search', 'record', 'cases']
       : cfg.role === 'admin'
       ? ['dashboard', 'users', 'owners', 'audit']
-      : allItems.map(i => i.key).slice(0, 5);
+      : ['overview', 'vehicles', 'violations', 'guide', 'profile'];
     const mobileTabs = mobileKeys.map(k => allItems.find(i => i.key === k)).filter(Boolean);
-    const hasMoreTab = allItems.length > mobileTabs.length;
+    const hasMoreTab = cfg.role !== 'owner' && allItems.length > mobileTabs.length;
     const bottomNavHtml = `<nav class="m-bottom-nav no-print" id="m-bottom-nav" aria-label="Mobile primary navigation">` +
       mobileTabs.map(i => {
         const pillVal = i.pill ? (typeof i.pill === 'function' ? i.pill() : i.pill) : '';
@@ -1066,6 +1297,7 @@
       try { await view.render(root, ctx); }
       catch (error) {
         if (sequence !== renderSequence) return;
+        EH.toast(error.message || 'Unable to load this page.', 'err');
         root.innerHTML = EH.pageHead(view.title, '') + `<div class="card card-b">${EH.empty('Unable to load this page', error.message)}<button class="btn btn-p" id="retry-view">Try again</button></div>`;
         EH.$('#retry-view', root).onclick = route;
       }
@@ -1079,6 +1311,7 @@
       if (location.hash !== renderedHash) route();
     });
     route();
+    EH.flushQueuedToast();
   };
 
   /* ---------- shared form bits ---------- */

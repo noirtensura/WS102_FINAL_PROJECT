@@ -126,6 +126,11 @@
       $('#bottom-action').innerHTML = `<span>New ${cfg.agency} officer?</span> <a class="ls-reg-link" href="personnel-register.php?agency=${cfg.agency}">Request personnel access</a>`;
     }
 
+    const obLink = $('#onboarding-link');
+    if (obLink) {
+      obLink.href = isAdmin ? 'onboarding.php' : `onboarding.php?role=${active}`;
+    }
+
     controls();
     savePreference();
   }
@@ -152,11 +157,14 @@
     exitAdminBtn.onclick = () => switchAccount(lastNonAdmin);
   }
 
-  remember.onchange = savePreference;
+  remember.onchange = () => {
+    savePreference();
+    EH.toast(remember.checked ? 'Sign-in portal preference saved.' : 'Sign-in portal preference cleared.', 'info');
+  };
 
   form.onsubmit = async e => {
     e.preventDefault();
-    if (!available || submitting || !form.reportValidity()) return;
+    if (!available || submitting || !EH.checkForm(form)) return;
     const cfg = accounts[active];
     const submitBtn = $('#submit-btn');
     alert.innerHTML = '';
@@ -178,6 +186,7 @@
       submitBtn.classList.add('is-btn-ok');
       const btnText = $('#btn-text');
       if (btnText) btnText.textContent = 'Signed in';
+      EH.queueToast('Signed in successfully', 'ok');
       EH.toast('Signed in successfully', 'ok');
       location.assign(EH.workspaceURL(result.user || EH.user));
     } catch (error) {
@@ -227,10 +236,15 @@
 
   if (query.has('out')) {
     alert.innerHTML = `<div class="ok-box" role="status">${I('check-circle', 'sm')}<span>You have signed out.</span></div>`;
+    EH.toast('You have signed out.', 'ok');
   } else if (query.has('expired')) {
     alert.innerHTML = `<div class="warn-box" role="status">${I('lock', 'sm')}<span>Your session has ended. Please sign in again.</span></div>`;
+    EH.toast('Your session has ended. Please sign in again.', 'warn');
   } else if (query.has('denied')) {
     alert.innerHTML = `<div class="info-box" role="status">${I('lock', 'sm')}<span>Sign in to access your workspace.</span></div>`;
+    EH.toast('Sign in to access your workspace.', 'info');
+  } else {
+    EH.flushQueuedToast();
   }
 
   render();

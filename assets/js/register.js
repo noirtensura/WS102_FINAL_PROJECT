@@ -70,8 +70,16 @@
   };
   form.addEventListener('input', updateProgress);
   form.addEventListener('change', updateProgress);
-  idFront.addEventListener('change', updatePreviews);
-  idBack.addEventListener('change', updatePreviews);
+  const onIdFileChange = input => () => {
+    updatePreviews();
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > identity.maxFileBytes) {
+      EH.toast('Use a JPEG or PNG photo up to 2 MB for each side.', 'err');
+    }
+  };
+  idFront.addEventListener('change', onIdFileChange(idFront));
+  idBack.addEventListener('change', onIdFileChange(idBack));
   ['#full-name', '#license', '#document-type', '#id-front', '#id-back', '#id-consent'].forEach(selector => {
     const input = $(selector, form);
     if (input) input.addEventListener('input', clearIdentity);
@@ -81,7 +89,13 @@
     if (!ready || checking || sending || !identity.enabled) return;
     clearIdentity();
     const inputs = [$('#full-name'), ...(role === 'owner' ? [$('#license')] : []), idFront, ...(idType.value !== 'passport' ? [idBack] : []), idConsent];
-    for (const input of inputs) if (!input.reportValidity()) return;
+    for (const input of inputs) {
+      if (!input.checkValidity()) {
+        input.reportValidity();
+        EH.toast(input.validationMessage || 'Complete the required identity details and ID photos first.', 'warn');
+        return;
+      }
+    }
     if (!idFront.files.length || (idType.value !== 'passport' && !idBack.files.length) || !idConsent.checked) {
       const msg = 'Choose the required ID photos and agree to the document check.';
       EH.setFeedback(checkResult, 'err', msg); EH.btnState(checkButton, 'err'); EH.toast(msg, 'err'); return;
@@ -130,6 +144,8 @@
     $('#municipality').insertAdjacentHTML('beforeend', EH.MUNICIPALITIES.map(m => `<option>${esc(m)}</option>`).join(''));
     const updateLink = () => {
       $('#back-to-signin').href = 'ehuli.php?role=personnel&agency=' + agency.value;
+      const obLink = $('#reg-onboarding-link');
+      if (obLink) obLink.href = 'onboarding.php?role=' + agency.value.toLowerCase();
       const isPnp = agency.value === 'PNP';
       ['#deputation-no-field', '#deputation-exp-field', '#deputation-hint'].forEach(sel => {
         const el = $(sel, form);
@@ -137,11 +153,11 @@
       });
     };
     agency.onchange = updateLink;
-    form.onreset = () => { clearIdentity(); resetPwMeter(); setTimeout(() => { agency.value = initialAgency; errorBox.innerHTML = ''; updateLink(); updateIdType(); updateProgress(); }, 0); };
+    form.onreset = () => { clearIdentity(); resetPwMeter(); setTimeout(() => { agency.value = initialAgency; errorBox.innerHTML = ''; updateLink(); updateIdType(); updateProgress(); }, 0); if (!sending) EH.toast('Registration form cleared.', 'info'); };
     updateLink();
-  } else form.onreset = () => { errorBox.innerHTML = ''; clearIdentity(); resetPwMeter(); setTimeout(() => { updateIdType(); updateProgress(); }, 0); };
+  } else form.onreset = () => { errorBox.innerHTML = ''; clearIdentity(); resetPwMeter(); setTimeout(() => { updateIdType(); updateProgress(); }, 0); if (!sending) EH.toast('Registration form cleared.', 'info'); };
   form.onsubmit = async event => {
-    event.preventDefault(); if (!ready || sending || checking || !form.reportValidity()) return;
+    event.preventDefault(); if (!ready || sending || checking || !EH.checkForm(form)) return;
     errorBox.innerHTML = '';
     if ($('#register-password').value !== $('#register-confirm').value) {
       const msg = 'The passwords do not match.';
@@ -186,6 +202,7 @@
     updateIdType();
     updateProgress();
     ready = !(identity.required && !identity.enabled); submit.disabled = !ready;
+    if (!ready) EH.toast('Online ID verification is currently unavailable. Contact the administrator before registering.', 'warn');
   }).catch(error => {
     const msg = error.message || 'Unable to load registration service.';
     EH.setFeedback(status, 'err', msg);

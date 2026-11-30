@@ -28,6 +28,7 @@ ehuli_send_page_headers();
         </a>
         <div class="row wrap">
           <button type="button" class="tb-btn theme-btn-portal" id="reg-theme-btn" data-theme-toggle="web"></button>
+          <a href="onboarding.php?role=owner" class="btn btn-g" id="reg-onboarding-link">Onboarding guide</a>
           <a href="ehuli.php?role=owner" class="btn btn-g" id="back-to-signin">Back to sign in</a>
         </div>
       </header>

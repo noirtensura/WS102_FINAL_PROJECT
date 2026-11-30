@@ -79,7 +79,7 @@
         const form = $('#owner-contest-form', ov), err = $('#oc-error', ov);
         form.onsubmit = async event => {
           event.preventDefault();
-          if (sending || !form.reportValidity()) return;
+          if (sending || !EH.checkForm(form)) return;
           const btn = $('.modal-f button:last-child', ov);
           sending = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); EH.setFeedback(err, '');
           try {
@@ -117,7 +117,7 @@
         const form = $('#claim-vehicle-form', ov), err = $('#cv-error', ov);
         form.onsubmit = async event => {
           event.preventDefault();
-          if (sending || !form.reportValidity()) return;
+          if (sending || !EH.checkForm(form)) return;
           const btn = $('.modal-f button:last-child', ov);
           sending = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); EH.setFeedback(err, '');
           try {
@@ -156,7 +156,7 @@
         const form = $('#sale-report-form', ov), err = $('#sr-error', ov);
         form.onsubmit = async event => {
           event.preventDefault();
-          if (sending || !form.reportValidity()) return;
+          if (sending || !EH.checkForm(form)) return;
           const btn = $('.modal-f button:last-child', ov);
           sending = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); EH.setFeedback(err, '');
           try {
@@ -195,7 +195,7 @@
         const copyBtn = $('#owner-copy-citation', ov);
         if (copyBtn) copyBtn.onclick = () => EH.copy(v.citation, 'Citation number');
         const printBtn = $('#owner-print-citation', ov);
-        if (printBtn) printBtn.onclick = () => window.print();
+        if (printBtn) printBtn.onclick = () => { EH.toast('Opening print dialog...', 'info'); window.print(); };
         const locateBtn = $('#modal-locate-office', ov);
         if (locateBtn) locateBtn.onclick = () => {
           selectedGuideFilter = { municipality: v.municipality, agency: effectiveSettlementAgency(v), citationId: Number(v.id) };
@@ -207,6 +207,63 @@
       }
     });
   }
+
+  const ownerOnboardingConfig = () => ({
+    trackKey: 'owner',
+    title: 'Vehicle Owner Getting Started',
+    bannerTitle: 'Complete your Vehicle Owner setup',
+    subtitle: 'Verify your linked vehicles, track deadlines and demerits, and locate Antique settlement offices',
+    publicHref: 'onboarding.php?role=owner',
+    badgesHtml: `${badge('Vehicle Owner', 'ok')}${badge('RA 10173 · RA 10930 · RA 12209', 'info')}`,
+    checklistHint: 'Key steps for verified vehicle owners in Antique Province',
+    tipsHint: 'Philippine traffic compliance reminders',
+    steps: [
+      {
+        id: 'verify_account',
+        title: 'Confirm verified owner status',
+        summary: 'Administrator verification unlocks private access to your linked vehicle records under RA 10173.',
+        autoDone: () => me().verification === 'Verified',
+        cta: 'View profile',
+        href: '#/profile'
+      },
+      {
+        id: 'confirm_contact',
+        title: 'Confirm email and mobile number',
+        summary: 'Keep your email address current so you receive automated case settlement and dismissal confirmations.',
+        autoDone: () => Boolean(me().email && me().phone),
+        cta: 'Update contact',
+        href: '#/profile'
+      },
+      {
+        id: 'link_vehicle',
+        title: 'Check or claim your vehicles',
+        summary: 'Confirm your linked vehicles in My Vehicles, submit an additional vehicle claim, or report a sale within 5 working days (RA 12209).',
+        autoDone: () => vehicles().length > 0 || (D().myVehicleRequests || []).length > 0,
+        cta: 'My Vehicles',
+        href: '#/vehicles'
+      },
+      {
+        id: 'review_violations',
+        title: 'Review citations and RA 10930 demerits',
+        summary: 'Check working-day deadlines and file a written contest before paying if you dispute a citation.',
+        cta: 'My Violations',
+        href: '#/violations'
+      },
+      {
+        id: 'locate_office',
+        title: 'Locate your nearest Antique settlement office',
+        summary: 'Use the interactive Antique map and municipality filter to find LTO San Jose, LTO Pandan, PHPT, or municipal offices.',
+        cta: 'Settlement Guide',
+        href: '#/guide'
+      }
+    ],
+    tips: [
+      'eHuli does not collect online payments. Always confirm the official cashier listed on your ticket and keep your Official Receipt (OR).',
+      'Under DOTr MC 2026-001, LTO TOP/e-TOP citations carry a 15-working-day settlement window excluding weekends and declared holidays.',
+      'Paying a fine admits the violation and records RA 10930 demerit points; file a written contest first if you intend to dispute.'
+    ]
+  });
+  const onboarding = EH.createOnboardingView(ownerOnboardingConfig);
 
   const overview = {
     title: 'Overview',
@@ -234,6 +291,7 @@
         : `<div class="alert al-ok" style="margin:0">${I('check-circle')}<span><b>Clean record.</b> No recorded violations are linked to your vehicles.</span></div>`;
       const activeRegCount = cars.filter(c => c.reg !== 'Expired').length;
       root.innerHTML = `<div class="hero hero-split"><div class="hero-copy"><div class="hero-eyebrow">${badge(me().verification === 'Verified' ? 'Verified Owner' : (me().verification || 'Pending'), me().verification === 'Verified' ? 'ok' : 'warn')}${badge(`RA 10930: ${dem.appliedPoints} pt${dem.appliedPoints === 1 ? '' : 's'} (${dem.standing})`, demTone)}</div><h1>${esc(me().name)}</h1><p>Province of Antique vehicle owner portal &middot; Verified vehicle records and settlement guidance</p></div><div class="row wrap hero-actions"><a class="btn btn-p" href="#/vehicles">${I('car')} My vehicles</a><a class="btn btn-g" href="#/guide">${I('pin')} Settlement guide</a></div></div>
+        ${EH.onboardingBanner(ownerOnboardingConfig())}
         ${overdue.length ? `<div class="alert al-bad sect">${I('alert')}<span><b>${overdue.length} overdue citation${overdue.length === 1 ? '' : 's'} past settlement deadline:</b> Settle promptly to clear LTMS Alarm / 30-day license suspension risk (DOTr MC 2026-001).</span></div>` : ''}
         ${unresolved ? `<div class="alert al-warn sect">${I('info')}<span>You have <b>${unresolved} unsettled citation${unresolved === 1 ? '' : 's'}</b>. Review citation details to file a contest before paying, or check the <a href="#/guide"><b>Settlement Guide</b></a> for authorized Antique offices.</span></div>` : ''}
         ${expiringCars.length ? `<div class="alert al-bad sect">${I('alert')}<span><b>Vehicle registration reminder:</b> ${expiringCars.map(({ car, alert }) => `${esc(label(car))} (${esc(alert.text.toLowerCase())})`).join(', ')}. Review under <a href="#/vehicles"><b>My Vehicles</b></a>.</span></div>` : ''}
@@ -247,6 +305,7 @@
         <div class="card"><div class="card-h"><h3>Citation Details &amp; Progress</h3><a class="btn btn-g sm" href="#/violations">All violations ${I('arrow-right', 'sm')}</a></div><div class="card-b">${featuredHtml}</div></div></div>
         <div class="grid g-main sect"><div class="card"><div class="card-h"><h3>Latest violations</h3><a class="btn btn-g sm" href="#/violations">View all ${I('arrow-right', 'sm')}</a></div>${all.slice(0, 5).map(v => `<div class="list-i">${EH.plate(vehicle(v.vehicleId), true)}<div class="t"><b>${esc(category(v.typeId).name)}</b><small><span class="mono">${esc(v.citation)}</span> &middot; ${esc(v.ticketType || 'e-TOP')} &middot; <span class="mono">${esc(fmtDate(v.at))}</span></small></div>${state(v.status)}<button class="btn btn-g sm" type="button" data-violation="${Number(v.id)}">Details</button></div>`).join('') || empty('No violations recorded', cars.length ? 'No recorded citations are linked to your vehicles.' : 'Your verified linked vehicles and their records will appear here.')}</div>
         <div class="card"><div class="card-h"><h3>My account</h3>${badge(me().verification || 'Pending')}</div><div class="card-b"><div class="ucell" style="margin-bottom:20px"><div class="avatar">${esc(EH.initials(me().name))}</div><div><b>${esc(me().name)}</b><small>${esc(me().username)}</small></div></div><dl class="kv"><dt>Email</dt><dd>${esc(me().email || 'Not provided')}</dd><dt>Contact</dt><dd>${esc(me().phone || 'Not provided')}</dd><dt>License</dt><dd class="mono">${esc(me().license || 'Not provided')}</dd><dt>RA 10930 Standing</dt><dd>${badge(dem.standing, demTone)}</dd></dl><a class="btn btn-g block" href="#/profile" style="margin-top:20px">${I('user')} Profile &amp; security</a></div></div></div>`;
+      EH.bindOnboardingBanner(root, 'owner');
       root.onclick = event => {
         const button = event.target.closest('[data-violation]');
         if (button) { detail(button.dataset.violation, ctx.rerender); return; }
@@ -326,11 +385,13 @@
         resetBtn: $('#owner-filter-reset', root),
         countEl: $('#owner-filter-count', root),
         getCount: () => (agency ? 1 : 0) + (carId ? 1 : 0),
+        onApply: () => { EH.toast('Violation filters applied.', 'info'); },
         onReset: () => {
           agency = ''; carId = '';
           $('#owner-agency-filter', root).value = '';
           $('#owner-vehicle-filter', root).value = '';
           draw();
+          EH.toast('Violation filters reset.', 'info');
         }
       });
       const draw = () => {
@@ -566,6 +627,7 @@
         resetBtn: $('#nearby-filter-reset', root),
         countEl: $('#nearby-filter-count', root),
         getCount: () => (nearMunicipality ? 1 : 0) + (radiusFilter !== 'all' ? 1 : 0),
+        onApply: () => { EH.toast('Office filters applied.', 'info'); },
         onReset: () => {
           nearMunicipality = defaultMunicipality;
           muniSelect.value = defaultMunicipality;
@@ -573,6 +635,7 @@
           radiusSelect.value = 'all';
           EH.setFeedback(gpsStatusEl, '');
           drawOffices();
+          EH.toast('Office filters reset.', 'info');
         }
       });
 
@@ -758,7 +821,7 @@
           activeCitationId = 0;
           syncCitationChips();
           drawOffices();
-          EH.toast(`Sorted offices nearest to ${nearMunicipality}, Antique`);
+          EH.toast(`Sorted offices nearest to ${nearMunicipality}, Antique`, 'info');
         };
       }
 
@@ -800,12 +863,14 @@
       $$('[data-match-citation]', root).forEach(btn => {
         btn.onclick = () => {
           const cid = Number(btn.dataset.matchCitation);
+          let matched = null;
           if (activeCitationId === cid) {
             activeCitationId = 0;
             agencyFilter = 'all';
           } else {
             const c = unsettled.find(item => Number(item.id) === cid);
             if (!c) return;
+            matched = c;
             activeCitationId = cid;
             nearMunicipality = c.municipality;
             muniSelect.value = c.municipality;
@@ -816,6 +881,7 @@
           syncAgencyTabs();
           syncCitationChips();
           drawOffices();
+          EH.toast(matched ? `Matched inquiry offices for ${matched.citation} (${matched.municipality}).` : 'Cleared citation office filter.', 'info');
         };
       });
 
@@ -952,8 +1018,8 @@
         { key: 'vehicles', label: 'My Vehicles', icon: 'car' },
         { key: 'violations', label: 'My Violations', icon: 'file', hot: true, pill: () => records().filter(v => !isResolved(v.status)).length }
       ] },
-      { section: 'Help', items: [{ key: 'guide', label: 'Settlement Guide', icon: 'book' }, { key: 'profile', label: 'Profile & Security', icon: 'user' }] }
+      { section: 'Help', items: [{ key: 'guide', label: 'Settlement Guide', icon: 'book' }, { key: 'onboarding', label: 'Getting Started', icon: 'check-circle' }, { key: 'profile', label: 'Profile & Security', icon: 'user' }] }
     ],
-    views: { overview, vehicles: vehicleView, violations, guide }
+    views: { overview, vehicles: vehicleView, violations, guide, onboarding }
   }));
 })();

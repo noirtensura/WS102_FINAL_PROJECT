@@ -217,6 +217,7 @@ check_assert(
 // 5. HTML page security headers & strict CSP
 $pages = [
     'php/ehuli.php',
+    'php/onboarding.php',
     'php/admin.php',
     'php/owner.php',
     'php/personnel.php',

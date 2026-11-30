@@ -109,6 +109,7 @@
       await callback();
     } catch (error) {
       if (error.status === 401) { location.replace(EH.landingURL('expired=1')); return; }
+      if (typeof EH.toast === 'function') EH.toast(error.message || 'Unable to open workspace.', 'err');
       document.body.innerHTML = `<main class="boot-state"><div class="card card-b"><h1>Unable to open workspace</h1><p class="muted">${EH.esc(error.message)}</p><div class="row wrap"><button class="btn btn-p" id="retry-workspace">Try again</button><a class="btn btn-g" href="${EH.landingURL()}">Back to sign in</a></div></div></main>`;
       document.querySelector('#retry-workspace').onclick = () => location.reload();
     }

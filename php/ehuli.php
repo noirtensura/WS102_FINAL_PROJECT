@@ -86,18 +86,6 @@ ehuli_send_page_headers();
               </div>
             </div>
           </div>
-
-          <div class="ls-record-preview" aria-hidden="true">
-            <div class="ls-rp-top">
-              <span class="plate sm"><b>FAP 4821</b></span>
-              <span class="ls-rp-code mono">EH-2026-0392</span>
-              <span class="ls-rp-state">Under review</span>
-            </div>
-            <div class="ls-rp-meta">
-              <span>San Jose de Buenavista</span>
-              <span class="mono">e-TOP &middot; 15 working days</span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -176,6 +164,11 @@ ehuli_send_page_headers();
         </form>
 
         <div class="ls-footer-links">
+          <a class="ls-admin-link" id="onboarding-link" href="onboarding.php">
+            <span>New to eHuli? View onboarding guide</span>
+            <span class="ls-ext-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+
           <button type="button" class="ls-admin-link" id="admin-toggle-btn">
             <span>System administrator login</span>
             <span class="ls-ext-arrow" aria-hidden="true">&#8599;</span>
