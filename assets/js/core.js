@@ -363,32 +363,36 @@
       box.setAttribute('aria-live', 'polite');
       document.body.appendChild(box);
     }
-    const existing = EH.$$('.toast', box).filter(el => !el._gone);
-    while (existing.length >= 3) {
-      const oldest = existing.shift();
-      if (oldest && typeof oldest._dismiss === 'function') oldest._dismiss();
-      else if (oldest) oldest.remove();
-    }
+    EH.$$('.toast', box).forEach(el => {
+      if (typeof el._dismiss === 'function') el._dismiss(true);
+      else el.remove();
+    });
     const label = opts.title || meta.label;
-    const t = EH.el(`<div class="toast ${tone}" role="${meta.role}" aria-live="${tone === 'err' ? 'assertive' : 'polite'}">${I(meta.icon)}<div class="toast-body"><span class="toast-tag">${esc(label)}</span><span class="toast-msg">${esc(text)}</span></div><button type="button" class="toast-close" aria-label="Dismiss notification">${I('x', 'sm')}</button></div>`);
+    const t = EH.el(`<div class="toast ${tone}" role="${meta.role}" aria-live="${tone === 'err' ? 'assertive' : 'polite'}">${I(meta.icon)}<div class="toast-body"><span class="toast-tag">${esc(label)}</span><span class="toast-msg">${esc(text)}</span></div></div>`);
     let timer = null;
-    const dismiss = () => {
-      if (t._gone) return;
-      t._gone = true;
+    let removeTimer = null;
+    const dismiss = (immediate = false) => {
       clearTimeout(timer);
+      clearTimeout(removeTimer);
+      if (t._gone) {
+        if (immediate) t.remove();
+        return;
+      }
+      t._gone = true;
+      if (immediate) {
+        t.remove();
+        return;
+      }
       t.classList.add('is-leaving');
-      setTimeout(() => t.remove(), 200);
+      removeTimer = setTimeout(() => t.remove(), 200);
     };
     const schedule = () => {
       clearTimeout(timer);
-      timer = setTimeout(dismiss, duration);
+      timer = setTimeout(() => dismiss(false), duration);
     };
     t._dismiss = dismiss;
     t.addEventListener('mouseenter', () => clearTimeout(timer));
     t.addEventListener('mouseleave', () => { if (!t._gone) schedule(); });
-    t.addEventListener('focusin', () => clearTimeout(timer));
-    t.addEventListener('focusout', () => { if (!t._gone) schedule(); });
-    EH.$('.toast-close', t).onclick = dismiss;
     box.appendChild(t);
     schedule();
     lastToast = { key, at: now, el: t, reset: schedule };
@@ -1053,38 +1057,40 @@
           <p class="hint" style="margin-top:10px">${prog.allDone ? 'All onboarding steps for your account are complete. You can revisit this checklist or reset it anytime.' : 'Steps tied to your live account state check off automatically. Mark the remaining walkthrough steps as you complete them.'}</p>
         </div>
 
-        <div class="card sect">
-          <div class="card-h">
-            <div>
-              <h3>Your setup checklist</h3>
-              <p>${esc(cfg.checklistHint || 'Role-specific tasks and shortcuts')}</p>
-            </div>
-            <span class="mono muted" style="font-size:12px">${prog.pct}%</span>
-          </div>
-          <div class="ob-ws-list">
-            ${prog.items.map((step, idx) => `
-              <div class="ob-ws-row ${step.done ? 'is-done' : ''}">
-                <label class="ob-ws-check" title="${step.auto ? 'Completed automatically from your account state' : 'Mark step complete'}">
-                  <input type="checkbox" data-ws-step="${esc(step.id)}" ${step.done ? 'checked' : ''} ${step.auto ? 'disabled' : ''} aria-label="${esc(step.title)}">
-                </label>
-                <div class="ob-ws-body">
-                  <div class="row wrap" style="gap:8px">
-                    <span class="mono muted" style="font-size:12px">${String(idx + 1).padStart(2, '0')}</span>
-                    <b>${esc(step.title)}</b>
-                    ${step.auto ? EH.badge('Auto-verified', 'ok') : step.done ? EH.badge('Done', 'ok') : ''}
-                  </div>
-                  <p>${esc(step.summary)}</p>
-                </div>
-                ${step.href ? `<div class="ob-ws-act"><a class="btn ${step.done ? 'btn-g' : 'btn-s'} sm" href="${esc(step.href)}">${esc(step.cta || 'Open')} ${I('arrow-right', 'sm')}</a></div>` : ''}
+        <div class="ob-ws-grid sect">
+          <div class="card">
+            <div class="card-h">
+              <div>
+                <h3>Your setup checklist</h3>
+                <p>${esc(cfg.checklistHint || 'Role-specific tasks and shortcuts')}</p>
               </div>
-            `).join('')}
+              <span class="mono muted" style="font-size:12px">${prog.pct}%</span>
+            </div>
+            <div class="ob-ws-list">
+              ${prog.items.map((step, idx) => `
+                <div class="ob-ws-row ${step.done ? 'is-done' : ''}">
+                  <label class="ob-ws-check" title="${step.auto ? 'Completed automatically from your account state' : 'Mark step complete'}">
+                    <input type="checkbox" data-ws-step="${esc(step.id)}" ${step.done ? 'checked' : ''} ${step.auto ? 'disabled' : ''} aria-label="${esc(step.title)}">
+                  </label>
+                  <div class="ob-ws-body">
+                    <div class="row wrap" style="gap:8px">
+                      <span class="mono muted" style="font-size:12px">${String(idx + 1).padStart(2, '0')}</span>
+                      <b>${esc(step.title)}</b>
+                      ${step.auto ? EH.badge('Auto-verified', 'ok') : step.done ? EH.badge('Done', 'ok') : ''}
+                    </div>
+                    <p>${esc(step.summary)}</p>
+                  </div>
+                  ${step.href ? `<div class="ob-ws-act"><a class="btn ${step.done ? 'btn-g' : 'btn-s'} sm" href="${esc(step.href)}">${esc(step.cta || 'Open')} ${I('arrow-right', 'sm')}</a></div>` : ''}
+                </div>
+              `).join('')}
+            </div>
           </div>
-        </div>
 
-        ${(cfg.tips && cfg.tips.length) ? `<div class="card sect">
-          <div class="card-h"><div><h3>Key rules &amp; reminders</h3><p>${esc(cfg.tipsHint || 'Regulatory scope for your account')}</p></div></div>
-          <div class="card-b"><ul class="checklist">${cfg.tips.map(t => `<li>${I('check-circle', 'sm')}<span>${esc(t)}</span></li>`).join('')}</ul></div>
-        </div>` : ''}
+          ${(cfg.tips && cfg.tips.length) ? `<div class="card ob-ws-tips">
+            <div class="card-h"><div><h3>Key rules &amp; reminders</h3><p>${esc(cfg.tipsHint || 'Regulatory scope for your account')}</p></div></div>
+            <div class="card-b"><ul class="checklist">${cfg.tips.map(t => `<li>${I('check-circle', 'sm')}<span>${esc(t)}</span></li>`).join('')}</ul></div>
+          </div>` : ''}
+        </div>
       `;
 
       EH.$$('[data-ws-step]', root).forEach(box => {

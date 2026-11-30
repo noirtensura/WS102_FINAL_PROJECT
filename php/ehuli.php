@@ -22,18 +22,9 @@ ehuli_send_page_headers();
 </head>
 <body>
   <div class="land-split">
-    <!-- Left Half: Quiet Asphalt Showcase with Antique Cartographic Grid & Inter-Agency Seals -->
+    <!-- Left Half: Quiet Asphalt Showcase with Road Line Art & Inter-Agency Seals -->
     <section class="ls-hero" aria-label="About eHuli">
       <svg class="ls-road-art" viewBox="0 0 720 820" fill="none" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-        <g stroke="currentColor" stroke-opacity="0.06" stroke-width="1">
-          <line x1="0" y1="164" x2="720" y2="164"/>
-          <line x1="0" y1="328" x2="720" y2="328"/>
-          <line x1="0" y1="492" x2="720" y2="492"/>
-          <line x1="0" y1="656" x2="720" y2="656"/>
-          <line x1="180" y1="0" x2="180" y2="820"/>
-          <line x1="360" y1="0" x2="360" y2="820"/>
-          <line x1="540" y1="0" x2="540" y2="820"/>
-        </g>
         <g stroke="currentColor" stroke-opacity="0.1" stroke-width="1.25">
           <path d="M-20 790 C130 620, 340 490, 740 310"/>
           <path d="M40 830 C190 655, 395 530, 745 360"/>

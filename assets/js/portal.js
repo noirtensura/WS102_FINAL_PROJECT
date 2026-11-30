@@ -235,7 +235,6 @@
   pwInput.addEventListener('blur', () => { capsNote.hidden = true; });
 
   if (query.has('out')) {
-    alert.innerHTML = `<div class="ok-box" role="status">${I('check-circle', 'sm')}<span>You have signed out.</span></div>`;
     EH.toast('You have signed out.', 'ok');
   } else if (query.has('expired')) {
     alert.innerHTML = `<div class="warn-box" role="status">${I('lock', 'sm')}<span>Your session has ended. Please sign in again.</span></div>`;

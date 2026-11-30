@@ -8,159 +8,132 @@
       key: 'owner',
       title: 'Vehicle Owner',
       prepLabel: 'vehicle owner',
-      tag: 'Owner portal',
-      scope: 'RA 10173 · RA 10930 · RA 12209',
-      tone: 'ok',
-      summary: 'Access verified records for your linked vehicles, track working-day deadlines and demerit standing, and find authorized settlement offices across Antique.',
+      scope: 'RA 10173 Privacy · DOTr MC 2026-001 (15 working days) · Admin-verified access',
       registerHref: 'owner-register.php',
       registerLabel: 'Create owner account',
       signinHref: 'ehuli.php?role=owner',
-      signinLabel: 'Sign in as vehicle owner',
+      signinLabel: 'Back to sign in',
       capabilities: [
-        'Inspect official enforcement history and case timelines for your linked vehicles only',
-        'Track 15-working-day LTO deadlines, LTMS alarm alerts, and RA 10930 demerit points',
-        'File written contests before paying, submit vehicle claims, and report sales within 5 working days (RA 12209)',
-        'Locate LTO offices and municipal police inquiry points across all 18 Antique municipalities'
-      ],
-      requirements: [
-        ['Identity document', 'Valid Driver\'s License or Passport (JPEG/PNG up to 2 MB)'],
-        ['Driver\'s license #', 'Active LTO license number matching your ID'],
-        ['Vehicle OR / CR', 'Plate or conduction number, MV file number, make and model'],
-        ['Contact details', 'Active email address for settlement confirmation notices']
+        'Inspect official case timelines for your linked vehicles only',
+        'Track 15-working-day LTO deadlines, alarms & RA 10930 demerits',
+        'File written contests before paying & report sales (RA 12209)',
+        'Locate LTO offices & inquiry points across all 18 Antique towns'
       ],
       steps: [
         {
-          title: 'Register and verify your identity',
-          detail: 'Complete the owner registration form with your contact details, vehicle claim, and optional online ID check. Your account starts in pending status while reviewed.',
-          note: 'Uploaded ID photos are checked securely and are not stored on public web paths.'
+          short: 'Register & verify ID',
+          title: 'Step 1 · Register and verify identity',
+          detail: 'Complete owner registration with your vehicle claim and optional ID check. Accounts start pending while reviewed, and uploaded IDs are never saved publicly.'
         },
         {
-          title: 'Wait for administrator approval and linking',
-          detail: 'A province administrator verifies your identity and links your vehicle record against LTO OR/CR documents. Until verified, vehicle data stays private.',
-          note: 'You can also submit additional vehicle claims later from My Vehicles.'
+          short: 'Admin approval',
+          title: 'Step 2 · Administrator approval & linking',
+          detail: 'A province administrator verifies your identity and links your vehicle record against LTO OR/CR documents. Until verified, vehicle data stays private.'
         },
         {
-          title: 'Monitor citations, deadlines, and demerits',
-          detail: 'Once signed in, review unsettled citations, working-day settlement deadlines, and your RA 10930 demerit standing from Overview or My Violations.',
-          note: 'Paying a fine admits the violation and applies demerit points; file a written contest first if disputing.'
+          short: 'Track records',
+          title: 'Step 3 · Track deadlines & demerits',
+          detail: 'Review unsettled citations, 15-working-day LTO settlement deadlines, and RA 10930 demerits. Paying admits the offense — file a written contest first if disputing.'
         },
         {
-          title: 'Settle or contest at authorized offices',
-          detail: 'Open the Settlement Guide to match your citation to LTO Antique District Office, Pandan Extension Office, Antique PHPT, or the issuing municipal treasurer.',
-          note: 'Keep your Official Receipt (OR) and confirm resolution updates in eHuli.'
+          short: 'Settle or contest',
+          title: 'Step 4 · Settle or contest locally',
+          detail: 'Use Settlement Guide to match citations to LTO Antique, Pandan Extension, PHPT, or municipal treasurers, and keep your Official Receipt (OR) to verify closure.'
         }
       ],
       checklist: [
-        { id: 'id_photo', text: 'Valid Driver\'s License or Government ID ready (JPEG/PNG up to 2 MB)' },
-        { id: 'orcr', text: 'LTO OR/CR details ready (plate or conduction #, MV file #, make and model)' },
-        { id: 'contact', text: 'Active email address and mobile number available for notices' },
-        { id: 'rules', text: 'Reviewed 15-working-day LTO settlement and RA 10930 contest-before-paying rules' }
+        { id: 'id_photo', label: 'Valid Government ID', detail: 'Driver\'s License or Passport (JPEG/PNG, max 2 MB)' },
+        { id: 'license', label: 'Driver\'s License #', detail: 'Active LTO license number matching your ID' },
+        { id: 'orcr', label: 'Vehicle OR / CR Details', detail: 'Plate or conduction #, MV file #, make and model' },
+        { id: 'contact', label: 'Active Email & Rules', detail: 'Email for notices & reviewed 15-working-day contest rules' }
       ]
     },
     lto: {
       key: 'lto',
       title: 'LTO Personnel',
       prepLabel: 'LTO personnel',
-      tag: 'LTO Antique',
-      scope: 'DOTr MC 2026-001 · JAO 2014-01 · LETAS',
-      tone: 'warn',
-      summary: 'Issue official LTO TOP and e-TOP apprehensions, compute tiered JAO 2014-01 fines and RA 10930 demerits, adjudicate LETAS contests, and record settlements.',
+      scope: 'DOTr MC 2026-001 · JAO 2014-01 · LETAS · Role-scoped agency access',
       registerHref: 'personnel-register.php?agency=LTO',
-      registerLabel: 'Request LTO personnel access',
+      registerLabel: 'Request LTO access',
       signinHref: 'ehuli.php?role=personnel&agency=LTO',
-      signinLabel: 'Sign in as LTO personnel',
+      signinLabel: 'Back to sign in',
       capabilities: [
-        'Issue official LTO e-TOP and TOP citations with automatic 15-working-day holiday-aware deadlines',
-        'Look up Antique vehicles by plate, MV file, or conduction sticker to check repeat offenses and alarms',
-        'Record LETAS adjudication rulings (Grant/Dismiss or Deny) and encode Official Receipt (OR) settlements',
-        'Queue automatic email confirmations to verified owners and export filtered agency CSV reports'
-      ],
-      requirements: [
-        ['LTO Badge / Employee ID', 'Official LTO personnel identifier for account verification'],
-        ['Station assignment', 'Assigned municipality or LTO Antique office (San Jose / Pandan)'],
-        ['Role & designation', 'Official position for officer or supervisor permission scoping'],
-        ['Identity verification', 'Valid government or agency ID photo for administrator review']
+        'Issue e-TOP & TOP citations with automatic 15-working-day deadlines',
+        'Inspect Antique vehicles by plate, MV file, or conduction sticker',
+        'Record LETAS contest rulings & Official Receipt (OR) settlements',
+        'Queue owner confirmation emails & export agency CSV reports'
       ],
       steps: [
         {
-          title: 'Submit an LTO personnel request',
-          detail: 'Open the personnel registration page with LTO selected, enter your badge ID, Antique station assignment, designation, and complete the ID document check.',
-          note: 'Personnel accounts remain inactive until verified by a system administrator.'
+          short: 'Submit request',
+          title: 'Step 1 · Submit LTO personnel request',
+          detail: 'Choose LTO on personnel registration, enter your badge ID, Antique station assignment, designation, and complete ID document verification.'
         },
         {
-          title: 'Administrator role and credential approval',
-          detail: 'An administrator confirms your LTO identity and assigns your permission group (LTO Personnel or LTO Supervisor).',
-          note: 'Server-side RBAC enforces your agency scope and permissions on every API call.'
+          short: 'Role approval',
+          title: 'Step 2 · Administrator credential approval',
+          detail: 'A province administrator confirms your LTO identity and assigns LTO Personnel or LTO Supervisor permissions enforced server-side on every action.'
         },
         {
-          title: 'Look up vehicles and record TOP / e-TOP',
-          detail: 'Search any registered vehicle to inspect prior LTO citations and alarms, then record an e-TOP or TOP with live tiered fine and demerit previews.',
-          note: 'Under DOTr MC 2026-001, routine on-the-spot confiscation uses LTMS Alert tagging.'
+          short: 'Record TOP / e-TOP',
+          title: 'Step 3 · Look up vehicles & issue citations',
+          detail: 'Inspect prior LTO citations and alarms, then record e-TOP or TOP apprehensions with live JAO 2014-01 tiered fine, demerit, and LTMS Alert tagging.'
         },
         {
-          title: 'Manage LETAS contests, settlements, and reports',
-          detail: 'Review written contests in Case Management, verify Antique PHPT clearance on HPG-flagged cases, encode Official Receipts, and export enforcement reports.',
-          note: 'Marking a linked owner\'s case Settled or Dismissed automatically queues their confirmation email.'
+          short: 'Adjudicate & settle',
+          title: 'Step 4 · Manage LETAS contests & OR encoding',
+          detail: 'Record LETAS rulings, verify Antique PHPT clearance on HPG-flagged cases, encode Official Receipts, and automatically queue owner email confirmations.'
         }
       ],
       checklist: [
-        { id: 'badge', text: 'Official LTO Employee / Badge ID ready' },
-        { id: 'station', text: 'Assigned Antique office and official designation confirmed' },
-        { id: 'id_doc', text: 'Valid ID photo ready for verification (JPEG/PNG up to 2 MB)' },
-        { id: 'jao', text: 'Familiar with JAO 2014-01 offense tiers, LETAS rulings, and OR settlement encoding' }
+        { id: 'badge', label: 'LTO Badge / Employee ID', detail: 'Official LTO personnel identifier for verification' },
+        { id: 'station', label: 'Station & Designation', detail: 'Assigned Antique office (San Jose / Pandan) & role' },
+        { id: 'id_doc', label: 'Identity Verification', detail: 'Valid government or agency ID photo (JPEG/PNG, max 2 MB)' },
+        { id: 'jao', label: 'JAO & LETAS Scope', detail: 'Reviewed JAO 2014-01 tiers, LETAS rulings & OR encoding' }
       ]
     },
     pnp: {
       key: 'pnp',
       title: 'PNP Personnel',
       prepLabel: 'PNP personnel',
-      tag: 'PNP Antique / HPG',
-      scope: 'RA 4136 Sec. 29/62 · DILG · PHPT Clearance',
-      tone: 'info',
-      summary: 'Record municipal TCT/OVR citations (or LTO-routed TOP/e-TOP when holding an active LTO Deputation Order), manage impound holds, and record Antique PHPT clearances.',
+      scope: 'RA 4136 Sec. 29/62 · DILG · Antique PHPT Clearance · Agency-scoped access',
       registerHref: 'personnel-register.php?agency=PNP',
-      registerLabel: 'Request PNP personnel access',
+      registerLabel: 'Request PNP access',
       signinHref: 'ehuli.php?role=personnel&agency=PNP',
-      signinLabel: 'Sign in as PNP personnel',
+      signinLabel: 'Back to sign in',
       capabilities: [
-        'Issue municipal Traffic Citation Tickets (TCT) and Ordinance Violation Receipts (OVR) within your jurisdiction',
-        'Issue TOP / e-TOP routed directly to LTO LETAS when carrying an active LTO Deputation Order #',
-        'Record vehicle impound details and issue Antique PHPT / PNP-HPG clearances before LTO settlement',
-        'Inspect PNP-scoped vehicle histories, repeat offenders, and export municipal enforcement reports'
-      ],
-      requirements: [
-        ['PNP Badge / Account ID', 'Official PNP badge number or personnel identifier'],
-        ['Station / HPG Unit', 'Assigned Municipal Police Station (MPS) or Antique PHPT unit'],
-        ['LTO Deputation Order #', 'Optional — required only if authorized to issue LTO TOP / e-TOP'],
-        ['Identity verification', 'Valid government or agency ID photo for administrator review']
+        'Issue municipal TCT & OVR tickets within your station jurisdiction',
+        'Issue LTO-routed TOP / e-TOP with an active LTO Deputation Order #',
+        'Record vehicle impounds & Antique PHPT / HPG clearances before settlement',
+        'Inspect PNP-scoped vehicle histories & export municipal reports'
       ],
       steps: [
         {
-          title: 'Submit a PNP personnel request',
-          detail: 'Select PNP on the personnel registration form, enter your badge ID, Antique MPS or PHPT unit, and include your LTO Deputation Order # and expiry if deputized.',
-          note: 'Non-deputized PNP officers are automatically scoped to municipal TCT and OVR tickets.'
+          short: 'Submit request',
+          title: 'Step 1 · Submit PNP personnel request',
+          detail: 'Select PNP on personnel registration, enter badge ID, Antique MPS or PHPT unit, and include your LTO Deputation Order # and expiry if deputized.'
         },
         {
-          title: 'Agency and deputation verification',
-          detail: 'An administrator verifies your PNP credentials and active LTO deputation status before activating your workspace access.',
-          note: 'Your ticketing authority badge is displayed on your dashboard and citation headers.'
+          short: 'Verify deputation',
+          title: 'Step 2 · Agency & deputation verification',
+          detail: 'An administrator verifies your PNP credentials and active LTO deputation status. Non-deputized officers are automatically scoped to municipal TCT / OVR.'
         },
         {
-          title: 'Record apprehensions and impound holds',
-          detail: 'Look up the vehicle, select the authorized ticket instrument (TCT/OVR or deputized TOP/e-TOP), and flag PNP-HPG clearance for impounded or alarmed vehicles.',
-          note: 'Deputized e-TOP/TOP citations route cleanly to LTO Antique while keeping PNP visibility.'
+          short: 'Record tickets',
+          title: 'Step 3 · Issue citations & flag impounds',
+          detail: 'Look up the vehicle, select your authorized ticket instrument, and flag PNP-HPG clearance for impounded or alarmed vehicles under RA 4136 Sec. 29.'
         },
         {
-          title: 'Record PHPT clearances and monitor cases',
-          detail: 'For HPG-flagged cases, encode the Antique PHPT Clearance / MVCC # once cleared so LTO can complete final settlement, and track trends under Reports.',
-          note: 'Under RA 4136 Sec. 29 and DILG rules, non-deputized officers do not confiscate driver\'s licenses.'
+          short: 'PHPT clearance',
+          title: 'Step 4 · Encode PHPT clearances & monitor',
+          detail: 'Record the Antique PHPT Clearance / MVCC # once cleared so LTO can complete final settlement, and monitor station enforcement trends under Reports.'
         }
       ],
       checklist: [
-        { id: 'badge', text: 'Official PNP Badge ID and MPS / PHPT unit assignment ready' },
-        { id: 'deputation', text: 'LTO Deputation Order # and expiry ready (if deputized for TOP/e-TOP)' },
-        { id: 'id_doc', text: 'Valid ID photo ready for verification (JPEG/PNG up to 2 MB)' },
-        { id: 'authority', text: 'Reviewed RA 4136 Sec. 29/62 ticketing scope and PHPT clearance gate' }
+        { id: 'badge', label: 'PNP Badge / Account ID', detail: 'Official PNP badge number or personnel identifier' },
+        { id: 'station', label: 'Station / HPG Unit', detail: 'Assigned Municipal Police Station (MPS) or Antique PHPT' },
+        { id: 'deputation', label: 'LTO Deputation Order #', detail: 'Optional — required only if issuing LTO TOP / e-TOP' },
+        { id: 'id_doc', label: 'ID Photo & Ticketing Scope', detail: 'Valid ID (max 2 MB) & reviewed RA 4136 / PHPT rules' }
       ]
     }
   };
@@ -202,107 +175,73 @@
     const checked = loadChecks(activeRole);
     const doneCount = track.checklist.filter(item => checked.has(item.id)).length;
     const pct = Math.round((doneCount / track.checklist.length) * 100);
-    const isLast = stepIdx === track.steps.length - 1;
 
     syncRoleTabs();
 
     panel.innerHTML = `
       <div class="card ob-main-card">
-        <div class="card-h ob-main-head">
-          <div>
-            <div class="row wrap" style="gap:8px;margin-bottom:6px">
-              ${badge(track.tag, track.tone)}
-              <span class="mono muted" style="font-size:12px">${esc(track.scope)}</span>
-            </div>
-            <h2>${esc(track.title)} onboarding</h2>
-            <p>${esc(track.summary)}</p>
-          </div>
-          <div class="row wrap ob-head-actions">
-            <a href="${esc(track.registerHref)}" class="btn btn-p">${I('arrow-right', 'sm')} ${esc(track.registerLabel)}</a>
-            <a href="${esc(track.signinHref)}" class="btn btn-g">${esc(track.signinLabel)}</a>
-          </div>
-        </div>
+        <ol class="ob-stepper" aria-label="${esc(track.title)} setup steps">
+          ${track.steps.map((s, idx) => `
+            <li class="ob-stepper-item ${idx === stepIdx ? 'is-current' : idx < stepIdx ? 'is-done' : ''}">
+              <button type="button" class="ob-step-chip" data-ob-step="${idx}" aria-current="${idx === stepIdx ? 'step' : 'false'}">
+                <span class="ob-step-dot mono">${idx < stepIdx ? I('check', 'sm') : idx + 1}</span>
+                <span class="ob-step-label">${esc(s.short)}</span>
+              </button>
+              ${idx < track.steps.length - 1 ? '<span class="ob-step-line" aria-hidden="true"></span>' : ''}
+            </li>
+          `).join('')}
+        </ol>
 
-        <div class="card-b ob-split">
-          <div class="col" style="gap:20px">
-            <div>
-              <h3 class="ob-sec-title">How setup works</h3>
-              <ol class="ob-step-list" aria-label="${esc(track.title)} setup steps">
-                ${track.steps.map((s, idx) => `
-                  <li>
-                    <button type="button" class="ob-step-btn ${idx === stepIdx ? 'is-current' : idx < stepIdx ? 'is-done' : ''}" data-ob-step="${idx}" aria-current="${idx === stepIdx ? 'step' : 'false'}">
-                      <span class="ob-step-num mono">${idx < stepIdx ? I('check', 'sm') : String(idx + 1).padStart(2, '0')}</span>
-                      <span class="ob-step-name">${esc(s.title)}</span>
-                    </button>
-                  </li>
-                `).join('')}
-              </ol>
-            </div>
-
-            <div class="card-sub card-b ob-step-detail">
-              <div class="row between wrap" style="margin-bottom:8px">
-                <span class="mono muted" style="font-size:12px">Step ${stepIdx + 1} of ${track.steps.length}</span>
-                ${badge(track.tag, track.tone)}
+        <div class="ob-body-split">
+          <div class="ob-req-pane">
+            <div class="ob-req-head">
+              <div>
+                <h3 class="ob-sec-title">Prepare your requirements</h3>
+                <p class="ob-sec-sub">Check off what you have ready before creating your ${esc(track.prepLabel)} account</p>
               </div>
-              <h4>${esc(step.title)}</h4>
-              <p class="ob-step-copy">${esc(step.detail)}</p>
-              <p class="hint" style="margin-top:10px">${I('info', 'sm')} ${esc(step.note)}</p>
-              <div class="row between wrap" style="margin-top:16px">
-                <button type="button" class="btn btn-g sm" id="ob-prev-step" ${stepIdx === 0 ? 'disabled' : ''}>${I('arrow-left', 'sm')} Previous</button>
-                ${isLast
-                  ? `<a href="${esc(track.registerHref)}" class="btn btn-p sm">${esc(track.registerLabel)} ${I('arrow-right', 'sm')}</a>`
-                  : `<button type="button" class="btn btn-s sm" id="ob-next-step">Next step ${I('arrow-right', 'sm')}</button>`}
+              <div class="ob-req-progress">
+                <div class="ob-req-progress-top">
+                  <span class="ob-ready-count mono" id="ob-prep-count">${doneCount} of ${track.checklist.length} ready</span>
+                  ${doneCount > 0 ? '<button type="button" class="ob-reset-link" id="ob-reset-checks">Reset</button>' : ''}
+                </div>
+                <div class="reg-prog-bar ob-mini-bar"><i style="width:${pct}%"></i></div>
               </div>
             </div>
+
+            <div class="ob-check-rows">
+              ${track.checklist.map(item => {
+                const isChecked = checked.has(item.id);
+                return `<label class="ob-check-row ${isChecked ? 'is-checked' : ''}">
+                  <input type="checkbox" data-ob-check="${esc(item.id)}" ${isChecked ? 'checked' : ''}>
+                  <span class="ob-check-title">${esc(item.label)}</span>
+                  <span class="ob-check-detail">${esc(item.detail)}</span>
+                </label>`;
+              }).join('')}
+            </div>
           </div>
 
-          <div class="col" style="gap:20px">
-            <div class="card-sub card-b">
-              <h3 class="ob-sec-title">What you can do</h3>
-              <ul class="checklist">
-                ${track.capabilities.map(item => `<li>${I('check-circle', 'sm')}<span>${esc(item)}</span></li>`).join('')}
-              </ul>
-            </div>
+          <div class="ob-cap-pane">
+            <h3 class="ob-sec-title">What you can do</h3>
+            <ul class="checklist ob-checklist">
+              ${track.capabilities.map(item => `<li>${I('check-circle', 'sm')}<span>${esc(item)}</span></li>`).join('')}
+            </ul>
 
-            <div class="card-sub card-b">
-              <h3 class="ob-sec-title">Required before registering</h3>
-              <dl class="kv ob-req-kv">
-                ${track.requirements.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
-              </dl>
+            <div class="ob-callout">
+              <div class="ob-callout-head">
+                ${I('info', 'sm')}
+                <h4>${esc(step.title)}</h4>
+              </div>
+              <p>${esc(step.detail)}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="card sect ob-prep-card">
-        <div class="card-h">
-          <div>
-            <h3>Readiness checklist</h3>
-            <p>Check off what you have ready before creating your ${esc(track.prepLabel)} account</p>
-          </div>
-          <div class="row wrap" style="gap:8px">
-            <span class="mono muted" id="ob-prep-count" style="font-size:13px">${doneCount} / ${track.checklist.length} ready</span>
-            <button type="button" class="btn btn-g sm" id="ob-reset-checks" ${doneCount === 0 ? 'disabled' : ''}>Reset</button>
-          </div>
-        </div>
-        <div class="card-b">
-          <div class="reg-prog-bar" style="margin-bottom:16px"><i style="width:${pct}%"></i></div>
-          <div class="ob-check-grid">
-            ${track.checklist.map(item => {
-              const isChecked = checked.has(item.id);
-              return `<label class="ob-check-item ${isChecked ? 'is-checked' : ''}">
-                <input type="checkbox" data-ob-check="${esc(item.id)}" ${isChecked ? 'checked' : ''}>
-                <span>${esc(item.text)}</span>
-              </label>`;
-            }).join('')}
-          </div>
-          <div class="row between wrap ob-prep-foot">
-            <p class="hint">Checklist progress is saved locally in your browser.</p>
-            <div class="row wrap" style="gap:8px">
-              <a href="${esc(track.signinHref)}" class="btn btn-g">${esc(track.signinLabel)}</a>
-              <a href="${esc(track.registerHref)}" class="btn btn-p">${esc(track.registerLabel)} ${I('arrow-right', 'sm')}</a>
-            </div>
-          </div>
+      <div class="ob-action-bar">
+        <p class="ob-compliance">${I('shield', 'sm')}<span>${esc(track.scope)}</span></p>
+        <div class="row wrap ob-cta-group">
+          <a href="${esc(track.signinHref)}" class="btn btn-g ob-cta-sec">${esc(track.signinLabel)}</a>
+          <a href="${esc(track.registerHref)}" class="btn ob-cta-pri">${esc(track.registerLabel)} ${I('arrow-right', 'sm')}</a>
         </div>
       </div>
     `;
@@ -313,20 +252,6 @@
         renderPanel();
       };
     });
-    const prevBtn = $('#ob-prev-step', panel);
-    if (prevBtn) prevBtn.onclick = () => {
-      if (activeStepByRole[activeRole] > 0) {
-        activeStepByRole[activeRole]--;
-        renderPanel();
-      }
-    };
-    const nextBtn = $('#ob-next-step', panel);
-    if (nextBtn) nextBtn.onclick = () => {
-      if (activeStepByRole[activeRole] < track.steps.length - 1) {
-        activeStepByRole[activeRole]++;
-        renderPanel();
-      }
-    };
     $$('[data-ob-check]', panel).forEach(box => {
       box.onchange = () => {
         const set = loadChecks(activeRole);
@@ -338,7 +263,7 @@
         if (box.checked && nowDone === track.checklist.length) {
           EH.toast(`All ${track.title} readiness checks complete.`, 'ok');
         } else {
-          EH.toast(box.checked ? 'Checklist item marked ready.' : 'Checklist item unchecked.', 'info');
+          EH.toast(box.checked ? 'Requirement marked ready.' : 'Requirement unchecked.', 'info');
         }
       };
     });
@@ -394,7 +319,7 @@
       const bar = $('#ob-session-bar');
       if (bar) {
         bar.hidden = false;
-        bar.innerHTML = `${I('user-check', 'sm')}<div class="grow">You are currently signed in as <b>${esc(session.user.name)}</b>.</div><a class="btn btn-p sm" href="${esc(EH.workspaceURL(session.user))}">Open workspace ${I('arrow-right', 'sm')}</a>`;
+        bar.innerHTML = `${I('user-check', 'sm')}<span>Signed in as <b>${esc(session.user.name)}</b></span><a class="btn btn-p sm" href="${esc(EH.workspaceURL(session.user))}">Workspace ${I('arrow-right', 'sm')}</a>`;
       }
     }
   }).catch(() => {});
