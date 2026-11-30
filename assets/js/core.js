@@ -228,6 +228,13 @@
       const baseLbl = centerLbl ? centerLbl.dataset.centerLbl || centerLbl.textContent : '';
       const segs = EH.$$('.donut-seg', wrap);
       const rows = EH.$$('.legend-row', wrap);
+      let popTimer = null;
+      const popCenter = () => {
+        if (!centerNum) return;
+        centerNum.classList.add('is-popping');
+        clearTimeout(popTimer);
+        popTimer = setTimeout(() => centerNum.classList.remove('is-popping'), 150);
+      };
       const activate = idx => {
         wrap.classList.add('has-focus');
         segs.forEach(s => s.classList.toggle('is-active', Number(s.dataset.segIdx) === idx));
@@ -236,6 +243,7 @@
         if (activeRow && centerNum && centerLbl) {
           centerNum.textContent = activeRow.dataset.segVal;
           centerLbl.textContent = `${activeRow.dataset.segLabel} (${activeRow.dataset.segPct}%)`;
+          popCenter();
         }
       };
       const reset = () => {
@@ -245,6 +253,7 @@
         if (centerNum && centerLbl) {
           centerNum.textContent = totalVal;
           centerLbl.textContent = baseLbl;
+          popCenter();
         }
       };
       rows.forEach(row => {
@@ -274,17 +283,14 @@
       return;
     }
 
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      animTargets.forEach(el => el.classList.add('is-animated'));
-    }));
-
-    const counters = EH.$$('[data-count]', root);
-    counters.forEach((el, idx) => {
+    const runCounter = (el, idx = 0) => {
+      if (!el || el.dataset.counted === '1') return;
+      el.dataset.counted = '1';
       const end = Number(el.dataset.count);
       if (isNaN(end)) return;
       if (end === 0) { el.textContent = '0'; return; }
-      const delay = Math.min(idx * 40, 200);
-      const duration = 360;
+      const delay = Math.min(idx * 55, 320);
+      const duration = el.closest('.bars, .hbar, .donut-wrap') ? 760 : 520;
       el.textContent = '0';
       const startAt = performance.now() + delay;
       const tick = now => {
@@ -297,7 +303,51 @@
         else el.textContent = fmt(end);
       };
       requestAnimationFrame(tick);
+    };
+
+    const revealTarget = el => {
+      if (!el || el.classList.contains('is-animated')) return;
+      void el.offsetHeight;
+      el.classList.add('is-animated');
+      EH.$$('[data-count]', el).forEach((c, idx) => runCounter(c, idx));
+    };
+
+    // Prime counters inside chart/stat containers to 0 before reveal
+    EH.$$('[data-count]', root).forEach(el => {
+      const end = Number(el.dataset.count);
+      if (!isNaN(end) && end > 0) el.textContent = '0';
     });
+
+    const chartTargets = EH.$$('.bars, .hbar, .donut-wrap', root);
+    const statTargets = EH.$$('.stat', root);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      statTargets.forEach(revealTarget);
+      EH.$$('[data-count]', root).forEach((el, idx) => {
+        if (!el.closest('.bars, .hbar, .donut-wrap, .stat')) runCounter(el, idx);
+      });
+
+      if (typeof IntersectionObserver === 'function' && chartTargets.length) {
+        const io = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              revealTarget(entry.target);
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        chartTargets.forEach(el => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            revealTarget(el);
+          } else {
+            io.observe(el);
+          }
+        });
+      } else {
+        chartTargets.forEach(revealTarget);
+      }
+    }));
   };
   EH.animateStats = EH.countUp;
   EH.empty = (t = 'Nothing to show', s = '') => `<div class="empty">${I('search')}<div><b>${esc(t)}</b></div><div>${esc(s)}</div></div>`;
@@ -562,7 +612,8 @@
       const h = i.value > 0 ? Math.max(8, Math.round((i.value / max) * 100)) : 3;
       const pct = Math.round((i.value / total) * 100);
       const isHighlight = k === highlightIdx && i.value > 0;
-      return `<div class="bc" style="--bar-i:${k}" title="${esc(i.label)}: ${i.value} (${pct}%)"><div class="bar-track"><div class="bar ${i.value === 0 ? 'is-zero' : ''} ${isHighlight ? 'is-highlight' : ''}" style="--bar-h:${h}%;height:${h}%;--bar-delay:${Math.min(k * 45, 240)}ms"><em data-count="${i.value}">${i.value}</em></div></div><span>${esc(i.label)}</span></div>`;
+      const delay = Math.min(k * 75, 520);
+      return `<div class="bc" style="--bar-i:${k}" title="${esc(i.label)}: ${i.value} (${pct}%)"><div class="bar-track"><div class="bar ${i.value === 0 ? 'is-zero' : ''} ${isHighlight ? 'is-highlight' : ''}" style="--bar-h:${h}%;--bar-delay:${delay}ms"><em data-count="${i.value}">${i.value}</em></div></div><span>${esc(i.label)}</span></div>`;
     }).join('')}</div>`;
   };
   EH.hbars = items => {
@@ -572,7 +623,8 @@
     return items.map((i, k) => {
       const w = Math.max(i.value > 0 ? 4 : 0, (i.value / max) * 100);
       const pct = Math.round((i.value / total) * 100);
-      return `<div class="hbar ${k === 0 && i.value > 0 ? 'is-lead' : ''}" style="--hbar-i:${k}"><span>${esc(i.label)}</span><b data-count="${i.value}" title="${pct}% of total">${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="width:${w.toFixed(1)}%;--hbar-delay:${Math.min(k * 45, 240)}ms"></i></div></div>`;
+      const delay = Math.min(k * 75, 480);
+      return `<div class="hbar ${k === 0 && i.value > 0 ? 'is-lead' : ''}" style="--hbar-i:${k};--hbar-delay:${delay}ms"><span>${esc(i.label)}</span><b data-count="${i.value}" title="${pct}% of total">${esc(i.value)}</b><div class="t" aria-hidden="true"><i style="--hbar-w:${w.toFixed(1)}%;width:${w.toFixed(1)}%;--hbar-delay:${delay}ms"></i></div></div>`;
     }).join('');
   };
   EH.donut = (items, centerLabel = 'Total') => {
@@ -582,15 +634,17 @@
     let off = 0;
     const segs = items.map((i, idx) => {
       const len = (i.value / divisor) * C;
-      const pct = total ? Math.round((i.value / total) * 100) : 0;
-      const seg = `<circle class="donut-seg" data-seg-idx="${idx}" cx="75" cy="75" r="${R}" fill="none" stroke="${i.color}" stroke-width="20" stroke-linecap="butt" style="--seg-len:${len.toFixed(2)};--seg-circ:${C.toFixed(2)};--seg-off:${(-off).toFixed(2)};--seg-delay:${idx * 120}ms" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" />`;
+      const delay = Math.round((off / C) * 500) + 60;
+      const dur = Math.max(360, Math.round((len / C) * 760) + 240);
+      const seg = `<circle class="donut-seg" data-seg-idx="${idx}" cx="75" cy="75" r="${R}" fill="none" stroke="${i.color}" stroke-width="20" stroke-linecap="butt" style="--seg-len:${len.toFixed(2)}px;--seg-circ:${C.toFixed(2)}px;--seg-off:${(-off).toFixed(2)}px;--seg-delay:${delay}ms;--seg-dur:${dur}ms" stroke-dasharray="0 ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" />`;
       off += len;
       return seg;
     }).join('');
     return `<div class="donut-wrap"><div class="donut"><svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--line)" stroke-width="20"/>${segs}</svg><div class="c"><b data-count="${total}" data-total="${total}">${total}</b><small data-center-lbl="${esc(centerLabel)}">${esc(centerLabel)}</small></div></div>
       <div class="legend">${items.map((i, idx) => {
         const pct = total ? Math.round((i.value / total) * 100) : 0;
-        return `<button type="button" class="legend-row" data-seg-idx="${idx}" data-seg-label="${esc(i.label)}" data-seg-val="${i.value}" data-seg-pct="${pct}"><i style="background:${i.color}"></i><span class="legend-lbl">${esc(i.label)}</span><b data-count="${i.value}">${i.value}</b><span class="legend-pct">${pct}%</span></button>`;
+        const legDelay = Math.min(idx * 65, 360);
+        return `<button type="button" class="legend-row" style="--leg-delay:${legDelay}ms" data-seg-idx="${idx}" data-seg-label="${esc(i.label)}" data-seg-val="${i.value}" data-seg-pct="${pct}"><i style="background:${i.color}"></i><span class="legend-lbl">${esc(i.label)}</span><b data-count="${i.value}">${i.value}</b><span class="legend-pct">${pct}%</span></button>`;
       }).join('')}</div></div>`;
   };
 
