@@ -25,7 +25,7 @@ ehuli_send_page_headers();
     <header class="ob-header">
       <div class="ob-header-inner">
         <div class="ob-brand-group">
-          <a href="ehuli.php" class="brand-ehuli">
+          <a href="../" class="brand-ehuli">
             <img src="../assets/images/ehuli-logo.webp" alt="eHuli home" class="brand-logo-img ob-logo-img">
           </a>
           <span class="ob-top-sep" aria-hidden="true"></span>
@@ -35,7 +35,6 @@ ehuli_send_page_headers();
           </div>
         </div>
         <div class="row wrap ob-top-actions">
-          <div id="ob-session-bar" class="ob-session-pill" hidden></div>
           <button type="button" class="tb-btn theme-btn-portal" id="ob-theme-btn" data-theme-toggle="web"></button>
           <a href="ehuli.php" class="btn btn-g sm" id="ob-signin-top">Sign in</a>
         </div>
@@ -45,39 +44,47 @@ ehuli_send_page_headers();
     <main class="ob-shell">
       <div class="ob-intro">
         <h1 id="ob-title">Get started with eHuli</h1>
-        <p>Select your role to review setup requirements and access your portal across Antique Province</p>
+        <p>Choose your role to see what to prepare, how approval works, and what you can do in your portal.</p>
       </div>
 
       <section class="ob-role-grid" id="ob-role-grid" role="tablist" aria-label="Choose your user portal">
         <button type="button" class="card ob-role-card" role="tab" id="tab-owner" data-ob-role="owner" aria-selected="true" aria-controls="ob-panel">
           <span class="ob-role-icon" id="ob-ic-owner"></span>
-          <div class="ob-role-meta">
-            <h2>Vehicle Owner</h2>
-            <p>View vehicles, deadlines, contests &amp; offices</p>
-          </div>
+          <span class="ob-role-meta">
+            <strong>Vehicle owner</strong>
+            <span>Track your vehicles and citations</span>
+          </span>
           <span class="ob-role-radio" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="card ob-role-card" role="tab" id="tab-lto" data-ob-role="lto" aria-selected="false" aria-controls="ob-panel">
+        <button type="button" class="card ob-role-card" role="tab" id="tab-lto" data-ob-role="lto" aria-selected="false" aria-controls="ob-panel" tabindex="-1">
           <span class="ob-role-seal"><img src="../assets/images/Land_Transportation_Office.svg.webp" alt=""></span>
-          <div class="ob-role-meta">
-            <h2>LTO Personnel</h2>
-            <p>Issue TOP / e-TOP, LETAS &amp; settlements</p>
-          </div>
+          <span class="ob-role-meta">
+            <strong>LTO personnel</strong>
+            <span>Record citations and settlements</span>
+          </span>
           <span class="ob-role-radio" aria-hidden="true"></span>
         </button>
 
-        <button type="button" class="card ob-role-card" role="tab" id="tab-pnp" data-ob-role="pnp" aria-selected="false" aria-controls="ob-panel">
+        <button type="button" class="card ob-role-card" role="tab" id="tab-pnp" data-ob-role="pnp" aria-selected="false" aria-controls="ob-panel" tabindex="-1">
           <span class="ob-role-seal"><img src="../assets/images/pnp.webp" alt=""></span>
-          <div class="ob-role-meta">
-            <h2>PNP Personnel</h2>
-            <p>Issue TCT / OVR, deputized TOP &amp; PHPT</p>
-          </div>
+          <span class="ob-role-meta">
+            <strong>PNP personnel</strong>
+            <span>Manage tickets and clearances</span>
+          </span>
           <span class="ob-role-radio" aria-hidden="true"></span>
         </button>
       </section>
 
-      <section id="ob-panel" class="ob-panel" role="tabpanel" aria-labelledby="tab-owner" aria-live="polite"></section>
+      <section id="ob-panel" class="ob-panel" role="tabpanel" aria-labelledby="tab-owner"></section>
+      <noscript>
+        <p>Enable JavaScript to use the role guides. You can also open an account form directly.</p>
+        <ul>
+          <li><a href="owner-register.php">Create owner account</a></li>
+          <li><a href="personnel-register.php?agency=LTO">Request LTO access</a></li>
+          <li><a href="personnel-register.php?agency=PNP">Request PNP access</a></li>
+        </ul>
+      </noscript>
     </main>
 
     <footer class="ob-foot">

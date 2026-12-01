@@ -214,7 +214,21 @@ check_assert(
     'api/index.php sends strict API CSP and X-Frame-Options: DENY'
 );
 
-// 5. HTML page security headers & strict CSP
+// 5. Public entry routing, HTML page security headers & strict CSP
+$basePath = parse_url($baseUrl, PHP_URL_PATH) ?: '/';
+foreach ([
+    '' => 'php/onboarding.php',
+    '?role=pnp&utm_source=guide' => 'php/onboarding.php?role=pnp&utm_source=guide',
+    '?role=personnel&agency=PNP' => 'php/ehuli.php?role=personnel&agency=PNP',
+    '?expired=1' => 'php/ehuli.php?expired=1',
+] as $query => $target) {
+    $res = http_request($baseUrl . $query);
+    check_assert(
+        $res['status'] === 302 && ($res['headers']['location'] ?? '') === $basePath . $target,
+        'GET /' . $query . ' redirects to ' . $target
+    );
+}
+
 $pages = [
     'php/ehuli.php',
     'php/onboarding.php',
